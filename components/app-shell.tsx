@@ -1107,7 +1107,9 @@ function Shell() {
             className={`page-top ${["overview", "focus"].includes(view) ? "world-page-top" : ""}`}
           >
             <div>
-              <span className="eyebrow">{today.replaceAll("-", ".")}</span>
+              <span className="eyebrow" suppressHydrationWarning>
+                {today.replaceAll("-", ".")}
+              </span>
               <h1>{t(titles[view])}</h1>
             </div>
             <TimerWatch />
@@ -1205,7 +1207,7 @@ function Shell() {
           <footer className="page-footer">
             <Icon name="leaf" size={15} />
             <span>{t("shell.footer1")}</span>
-            <span>TOGTMOL v9</span>
+            <span>TOGTMOL {APP_VERSION_LABEL}</span>
             <span className="legal-links">
               <a href="/privacy">Нууцлал</a>
               <a href="/terms">Нөхцөл</a>
