@@ -269,7 +269,7 @@ export function AuthModal({
             onClick={() => setTab("account")}
             className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
               tab === "account"
-                ? "bg-amber-400 text-slate-950"
+                ? "v9-tab-active bg-amber-400 text-slate-950"
                 : "text-white/75 hover:bg-white/10"
             }`}
           >
@@ -282,7 +282,7 @@ export function AuthModal({
             onClick={() => setTab("voice")}
             className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
               tab === "voice"
-                ? "bg-amber-400 text-slate-950"
+                ? "v9-tab-active bg-amber-400 text-slate-950"
                 : "text-white/75 hover:bg-white/10"
             }`}
           >
@@ -295,7 +295,7 @@ export function AuthModal({
             onClick={() => setTab("gemini")}
             className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
               tab === "gemini"
-                ? "bg-amber-400 text-slate-950"
+                ? "v9-tab-active bg-amber-400 text-slate-950"
                 : "text-white/60 hover:bg-white/10"
             }`}
             aria-label="Google AI (Сонголтоор)"

@@ -806,14 +806,11 @@ function Shell() {
               <span className="leading-tight">
                 <span className="block font-display text-[14.5px] font-bold tracking-wide text-white">
                   ТОГТМОЛ{" "}
-                  <span
-                    className="text-[10.5px] font-bold"
-                    style={{ color: accent }}
-                  >
-                    v9
+                  <span className="text-xs font-bold" style={{ color: accent }}>
+                    {APP_VERSION_LABEL}
                   </span>
                 </span>
-                <span className="hidden text-[10px] text-white/50 sm:block">
+                <span className="hidden text-xs text-white/55 sm:block">
                   Гүн төвлөрлийн өрөө
                 </span>
               </span>
@@ -851,7 +848,7 @@ function Shell() {
             </div>
 
             {/* Right Controls */}
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               {state.ready && (
                 <ModuleBoundary name={t("search.module")}>
                   <GlobalSearch />
@@ -861,7 +858,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setVoiceBarOpen((v) => !v)}
-                className={`grid h-11 w-11 place-items-center rounded-xl ring-1 transition lg:h-9 lg:w-9 ${
+                className={`grid h-10 w-10 place-items-center rounded-xl ring-1 transition sm:h-11 sm:w-11 lg:h-9 lg:w-9 ${
                   voiceBarOpen
                     ? "bg-amber-400 text-slate-950 ring-amber-300"
                     : "bg-white/8 text-white/80 ring-white/10 hover:bg-white/15"
@@ -876,7 +873,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setQuickToolsOpen(true)}
-                className="grid h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15 lg:h-9 lg:w-9"
+                className="hidden h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15 sm:grid lg:h-9 lg:w-9"
                 title="Оюутны түргэн хэрэгсэл ба хүртээмж (Alt+K)"
                 aria-label="Оюутны түргэн хэрэгсэл"
               >
@@ -886,7 +883,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setShield(true)}
-                className="hidden h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 sm:grid lg:h-9 lg:w-9"
+                className="hidden h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 md:grid lg:h-9 lg:w-9"
                 title="Фокус бамбай"
                 aria-label="Фокус бамбай"
               >
@@ -896,7 +893,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setShowRooms(true)}
-                className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold text-white ring-1 transition hover:scale-[1.02] lg:min-h-0"
+                className="flex min-h-[40px] items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold text-white ring-1 transition hover:scale-[1.02] sm:min-h-[44px] sm:px-2.5 lg:min-h-0"
                 style={{
                   background: `${accent}2c`,
                   borderColor: `${accent}55`,
@@ -909,7 +906,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setAuthModalTab("account")}
-                className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white/8 px-2.5 py-1.5 text-xs font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15 lg:min-h-0"
+                className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/8 px-2 py-1.5 text-xs font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15 sm:min-h-[44px] sm:px-2.5 lg:min-h-0"
                 title="Профайл ба Бүртгэл"
                 aria-label="Нэвтрэх ба бүртгэл"
               >
@@ -951,7 +948,7 @@ function Shell() {
 
               <button
                 type="button"
-                className="grid h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 lg:h-9 lg:w-9"
+                className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 sm:h-11 sm:w-11 lg:h-9 lg:w-9"
                 aria-label={t("shell.settings")}
                 title="Бүх цэс ба тохиргоо"
                 onClick={() => setDrawerOpen((v) => !v)}
@@ -1027,11 +1024,11 @@ function Shell() {
             </div>
           </div>
 
-          {/* Mobile Horizontal Swipeable Quick-Nav Strip (< 1024px) */}
+          {/* Tablet Horizontal Swipeable Quick-Nav Strip (640px..1023px; phones use clean bottom bar) */}
           <div
             role="toolbar"
             aria-label="Гар утасны хурдан шилжилт"
-            className="v11-mobile-strip flex items-center gap-1.5 overflow-x-auto px-3 pb-2 lg:hidden"
+            className="v11-mobile-strip hidden items-center gap-1.5 overflow-x-auto px-3 pb-2 sm:flex lg:hidden"
           >
             {data.activeTimer?.running && (
               <button

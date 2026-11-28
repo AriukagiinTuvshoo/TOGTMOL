@@ -87,6 +87,26 @@ body {
   outline-offset: 2px;
 }
 
+/* ── Active Modal Tab Contrast Override (prevents legacy globals.css button reset) ── */
+.v9-shell button.v9-tab-active,
+dialog button.v9-tab-active {
+  background: #fbbf24 !important;
+  color: #0f172a !important;
+  border-color: transparent !important;
+}
+
+/* ── Compact Top-Positioned PWA Update Banner (avoids stacking over mobile music dock + bottom nav) ── */
+.pwa-update-prompt {
+  top: 66px !important;
+  bottom: auto !important;
+  right: 12px !important;
+  left: 12px !important;
+  max-width: 440px;
+  margin-left: auto;
+  z-index: 60 !important;
+  padding: 10px 14px !important;
+}
+
 /* ── Custom Range Sliders (Master & 13-Channel Audio Mixer) ── */
 input[type="range"].v9-range {
   -webkit-appearance: none;

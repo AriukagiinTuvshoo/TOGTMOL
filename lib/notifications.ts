@@ -113,8 +113,18 @@ export function stopTimerAlertSound() {
 
 function safeVibrate(pattern: number | number[]) {
   try {
-    if (typeof navigator !== "undefined" && "vibrate" in navigator)
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
+      const activation = (
+        navigator as Navigator & {
+          userActivation?: { hasBeenActive?: boolean };
+        }
+      ).userActivation;
+      if (activation && !activation.hasBeenActive) return;
       navigator.vibrate(pattern);
+    }
   } catch {
     /* Vibration is optional. */
   }

@@ -995,9 +995,9 @@ export function TimerSystem({
                     { reportError: false, reportBusy: false },
                   )
                 }
-                className="grid h-7 w-7 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20 sm:h-9 sm:w-9"
               >
-                <Minus size={12} />
+                <Minus size={15} />
               </button>
               <span className="px-1 font-display text-xs font-bold text-white">
                 ⏱ {focusMin}м фокус · {shortBreakMin}м амралт
@@ -1013,9 +1013,9 @@ export function TimerSystem({
                     { reportError: false, reportBusy: false },
                   )
                 }
-                className="grid h-7 w-7 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20 sm:h-9 sm:w-9"
               >
-                <Plus size={12} />
+                <Plus size={15} />
               </button>
             </div>
             <button
