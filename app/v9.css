@@ -40,25 +40,45 @@ body {
   letter-spacing: -0.02em;
 }
 
-/* ── Glassmorphic Cards ── */
+/* ── Glassmorphic Cards (Refined Obsidian Specular Finish) ── */
 .glass {
-  background: rgba(18, 22, 38, 0.56);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(
+    180deg,
+    rgba(24, 29, 50, 0.64) 0%,
+    rgba(15, 19, 34, 0.58) 100%
+  );
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.25s ease;
 }
 
 .glass-deep {
-  background: rgba(11, 14, 26, 0.78);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: linear-gradient(
+    180deg,
+    rgba(15, 19, 36, 0.86) 0%,
+    rgba(9, 12, 24, 0.82) 100%
+  );
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow:
     0 24px 80px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-drift1,
+  .anim-drift2,
+  .anim-drift3,
+  .anim-floaty {
+    animation: none !important;
+  }
 }
 
 /* ── Custom Range Sliders (Master & 13-Channel Audio Mixer) ── */

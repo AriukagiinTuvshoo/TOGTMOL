@@ -72,6 +72,7 @@ import { VoiceFlowBar } from "./v9/voice-flowbar";
 import { AuthModal, type AuthModalTab } from "./v9/auth-modal";
 import { QuickToolsModal } from "./v9/quick-tools";
 import { EmojiBurstLayer } from "./v9/emoji-burst";
+import { ProfileAvatarBadge } from "./v9/profile-avatar";
 import {
   getActiveSimpleProfileSnapshot,
   namespaceForProfile,
@@ -895,16 +896,14 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setAuthModalTab("account")}
-                className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white/8 px-2.5 py-2 text-xs font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15 lg:min-h-0"
-                title="Профайл, Бүртгэл ба Google AI тохиргоо"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white/8 px-2.5 py-1.5 text-xs font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15 lg:min-h-0"
+                title="Профайл ба Бүртгэл"
                 aria-label="Нэвтрэх ба бүртгэл"
               >
                 {!state.namespace.startsWith("account:") && simpleProfile ? (
-                  <span className="text-sm leading-none">
-                    {simpleProfile.avatar}
-                  </span>
+                  <ProfileAvatarBadge avatar={simpleProfile.avatar} size="sm" />
                 ) : (
-                  <UserIcon size={14} />
+                  <UserIcon size={15} />
                 )}
                 <span className="hidden sm:inline">
                   {state.namespace.startsWith("account:") && user

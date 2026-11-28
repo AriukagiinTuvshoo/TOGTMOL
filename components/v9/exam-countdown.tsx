@@ -120,8 +120,8 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
     <section className="v9-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-            ⏳ Exam Countdown & Pace
+          <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+            ⏳ Шалгалтын тоолол ба хэмнэл
           </span>
           <h3 className="text-sm font-bold text-white">
             Шалгалтын тоолол ба өдрийн норм
@@ -130,7 +130,7 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="min-h-[36px] rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-semibold text-slate-100 hover:bg-white/10"
+          className="min-h-[44px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-white/10 lg:min-h-[38px]"
         >
           {adding ? "Болих" : "+ Шалгалт нэмэх"}
         </button>

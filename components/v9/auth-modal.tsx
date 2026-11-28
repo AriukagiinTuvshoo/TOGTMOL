@@ -47,6 +47,7 @@ import {
   type SimpleProfile,
 } from "@/lib/v9/simple-profile";
 import { triggerEmojiBurst } from "./emoji-burst";
+import { ProfileAvatarBadge } from "./profile-avatar";
 
 export type AuthModalTab = "account" | "gemini" | "voice";
 
@@ -254,7 +255,7 @@ export function AuthModal({
   };
 
   return (
-    <Modal title="Бүртгэл · Google AI · Дуу хоолой" onClose={onClose}>
+    <Modal title="Профайл · Бүртгэл · Тохиргоо" onClose={onClose}>
       <div className="space-y-4">
         {/* Top Segmented Tabs */}
         <div
@@ -266,7 +267,7 @@ export function AuthModal({
             role="tab"
             aria-selected={tab === "account"}
             onClick={() => setTab("account")}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
               tab === "account"
                 ? "bg-amber-400 text-slate-950"
                 : "text-white/75 hover:bg-white/10"
@@ -277,28 +278,30 @@ export function AuthModal({
           <button
             type="button"
             role="tab"
-            aria-selected={tab === "gemini"}
-            onClick={() => setTab("gemini")}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
-              tab === "gemini"
-                ? "bg-amber-400 text-slate-950"
-                : "text-white/75 hover:bg-white/10"
-            }`}
-          >
-            <Sparkles size={14} /> Google AI
-          </button>
-          <button
-            type="button"
-            role="tab"
             aria-selected={tab === "voice"}
             onClick={() => setTab("voice")}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
               tab === "voice"
                 ? "bg-amber-400 text-slate-950"
                 : "text-white/75 hover:bg-white/10"
             }`}
           >
             <Mic size={14} /> Хоолой
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "gemini"}
+            onClick={() => setTab("gemini")}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+              tab === "gemini"
+                ? "bg-amber-400 text-slate-950"
+                : "text-white/60 hover:bg-white/10"
+            }`}
+            aria-label="Google AI (Сонголтоор)"
+            title="Заавал биш — Тогтмол нь AI-гүйгээр бүрэн ажиллана"
+          >
+            <Sparkles size={14} /> AI (Дараа)
           </button>
         </div>
 
@@ -327,15 +330,16 @@ export function AuthModal({
               <div className="space-y-3 rounded-3xl border border-pink-400/30 bg-gradient-to-br from-indigo-950/60 via-purple-950/40 to-pink-950/35 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-3xl ring-1 ring-white/20">
-                      {activeProfile.avatar}
-                    </div>
+                    <ProfileAvatarBadge
+                      avatar={activeProfile.avatar}
+                      size="lg"
+                    />
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-display text-base font-extrabold text-white">
                           {activeProfile.name}
                         </span>
-                        <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-bold text-emerald-300">
                           ✓ Идэвхтэй
                         </span>
                       </div>
@@ -348,7 +352,7 @@ export function AuthModal({
                     type="button"
                     disabled={profBusy}
                     onClick={() => void handleSimpleProfileLogout()}
-                    className="min-h-[38px] rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white/85 ring-1 ring-white/15 hover:bg-white/20"
+                    className="min-h-[44px] rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white/85 ring-1 ring-white/15 hover:bg-white/20 lg:min-h-[38px]"
                   >
                     Гарах
                   </button>
@@ -356,25 +360,26 @@ export function AuthModal({
 
                 {/* Quick Avatar Changer */}
                 <div>
-                  <div className="mb-1.5 text-[11px] font-semibold text-white/65">
+                  <div className="mb-2 text-xs font-semibold text-white/75">
                     Дүрсээ солих:
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {PROFILE_AVATARS.map((em) => (
                       <button
                         key={em}
                         type="button"
+                        aria-label={`Аватар ${em}`}
                         onClick={() => {
                           updateActiveProfileMeta({ avatar: em });
                           triggerEmojiBurst([em, "✨", "💖"]);
                         }}
-                        className={`grid h-9 w-9 place-items-center rounded-xl text-lg transition ${
+                        className={`grid min-h-[44px] min-w-[44px] place-items-center rounded-2xl p-1 transition ${
                           activeProfile.avatar === em
-                            ? "bg-pink-500/30 ring-2 ring-pink-300 scale-105"
-                            : "bg-white/5 hover:bg-white/15"
+                            ? "bg-pink-500/25 ring-2 ring-pink-300 scale-105"
+                            : "bg-white/5 hover:scale-105 hover:bg-white/15"
                         }`}
                       >
-                        {em}
+                        <ProfileAvatarBadge avatar={em} size="md" />
                       </button>
                     ))}
                   </div>

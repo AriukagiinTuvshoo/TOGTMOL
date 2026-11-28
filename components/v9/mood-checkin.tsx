@@ -167,10 +167,10 @@ export function MoodCheckinCard({
     <section className="glass rounded-3xl p-4 ring-1 ring-white/10">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <span className="text-[10.5px] font-bold uppercase tracking-widest text-pink-300/90">
+          <span className="text-xs font-bold uppercase tracking-wider text-pink-300/90">
             🌸 Сэтгэл санааны булан
           </span>
-          <h3 className="text-[13.5px] font-bold text-white">
+          <h3 className="text-sm font-bold text-white">
             Өнөөдөр та ямархуу мэдрэмжтэй байна вэ?
           </h3>
         </div>
@@ -197,7 +197,7 @@ export function MoodCheckinCard({
               }`}
             >
               <span className="text-xl leading-none">{opt.emoji}</span>
-              <span className="text-[10.5px] font-semibold leading-tight">
+              <span className="text-xs font-semibold leading-tight">
                 {opt.label}
               </span>
             </button>
@@ -213,7 +213,7 @@ export function MoodCheckinCard({
           <button
             type="button"
             onClick={() => void applyCarePace(activeOption)}
-            className="min-h-[36px] shrink-0 rounded-xl bg-pink-400/25 px-3 py-1.5 text-[11.5px] font-bold text-pink-100 ring-1 ring-pink-300/40 transition hover:bg-pink-400/35"
+            className="min-h-[44px] shrink-0 rounded-xl bg-pink-400/25 px-3.5 py-2 text-xs font-bold text-pink-100 ring-1 ring-pink-300/40 transition hover:bg-pink-400/35 lg:min-h-[38px]"
           >
             {activeOption.actionLabel}
           </button>

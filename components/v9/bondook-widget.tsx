@@ -1,20 +1,106 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
 import { BONDOOK_QUOTES } from "@/lib/v9/focus";
 import { triggerEmojiBurst } from "./emoji-burst";
 
+const HEARTS_KEY = "togtmol:bondook:hearts";
+const heartListeners = new Set<() => void>();
+function subscribeHearts(cb: () => void) {
+  heartListeners.add(cb);
+  return () => {
+    heartListeners.delete(cb);
+  };
+}
+function getHeartsSnapshot(): number {
+  if (typeof window === "undefined") return 3;
+  try {
+    const saved = Number(window.localStorage.getItem(HEARTS_KEY));
+    return Number.isFinite(saved) && saved > 0 ? saved : 3;
+  } catch {
+    return 3;
+  }
+}
+function incrementHearts() {
+  const next = getHeartsSnapshot() + 1;
+  try {
+    window.localStorage.setItem(HEARTS_KEY, String(next));
+  } catch {
+    /* ignore */
+  }
+  heartListeners.forEach((fn) => fn());
+}
+
 export type BondookMood =
   "happy" | "focus" | "sleep" | "party" | "think" | "love";
 
-const moodFace: Record<BondookMood, { mouth: string; blush: boolean }> = {
-  happy: { mouth: "ω", blush: true },
-  focus: { mouth: "–", blush: false },
-  sleep: { mouth: "o", blush: true },
-  party: { mouth: "D", blush: true },
-  think: { mouth: "~", blush: false },
-  love: { mouth: "ω", blush: true },
+const MOOD_PALETTE: Record<
+  BondookMood,
+  {
+    furLight: string;
+    furMid: string;
+    furDark: string;
+    aura: string;
+    scarf: string;
+    scarfDark: string;
+    blush: boolean;
+  }
+> = {
+  happy: {
+    furLight: "#e0d7ff",
+    furMid: "#c4b5fd",
+    furDark: "#7c3aed",
+    aura: "rgba(167, 139, 250, 0.34)",
+    scarf: "#34d399",
+    scarfDark: "#059669",
+    blush: true,
+  },
+  focus: {
+    furLight: "#ddd6fe",
+    furMid: "#a78bfa",
+    furDark: "#5b21b6",
+    aura: "rgba(99, 102, 241, 0.36)",
+    scarf: "#38bdf8",
+    scarfDark: "#0284c7",
+    blush: false,
+  },
+  sleep: {
+    furLight: "#c4b5e0",
+    furMid: "#8b7fb8",
+    furDark: "#4c4270",
+    aura: "rgba(99, 102, 241, 0.22)",
+    scarf: "#818cf8",
+    scarfDark: "#4338ca",
+    blush: true,
+  },
+  party: {
+    furLight: "#fef08a",
+    furMid: "#fbbf24",
+    furDark: "#b45309",
+    aura: "rgba(251, 191, 36, 0.38)",
+    scarf: "#f43f5e",
+    scarfDark: "#be123c",
+    blush: true,
+  },
+  think: {
+    furLight: "#e0f2fe",
+    furMid: "#93c5fd",
+    furDark: "#2563eb",
+    aura: "rgba(56, 189, 248, 0.32)",
+    scarf: "#a78bfa",
+    scarfDark: "#6d28d9",
+    blush: false,
+  },
+  love: {
+    furLight: "#fce7f3",
+    furMid: "#f9a8d4",
+    furDark: "#db2777",
+    aura: "rgba(244, 114, 182, 0.38)",
+    scarf: "#fb7185",
+    scarfDark: "#e11d48",
+    blush: true,
+  },
 };
 
 export function BondookAvatar({
@@ -26,7 +112,9 @@ export function BondookAvatar({
   size?: number;
   animate?: boolean;
 }) {
+  const uid = useId().replace(/:/g, "");
   const [blink, setBlink] = useState(false);
+
   useEffect(() => {
     if (mood === "sleep") return;
     let blinkTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -40,196 +128,317 @@ export function BondookAvatar({
     };
   }, [mood]);
 
-  const f = moodFace[mood];
-  const fur =
-    mood === "sleep"
-      ? "#8b7fb8"
-      : mood === "party"
-        ? "#fbbf24"
-        : mood === "love"
-          ? "#f9a8d4"
-          : "#c4b5fd";
-  const furDark =
-    mood === "sleep"
-      ? "#6d6390"
-      : mood === "party"
-        ? "#d97706"
-        : mood === "love"
-          ? "#ec4899"
-          : "#8b5cf6";
+  const p = MOOD_PALETTE[mood];
 
   return (
     <div
-      className={`relative select-none ${animate ? "anim-floaty" : ""}`}
+      className={`relative shrink-0 select-none ${animate ? "anim-floaty" : ""}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 100 100" width={size} height={size}>
+      {/* Soft mood-reactive studio halo */}
+      <div
+        className="pointer-events-none absolute inset-1 rounded-full blur-md transition-colors duration-500"
+        style={{ background: p.aura }}
+      />
+      <svg
+        viewBox="0 0 110 110"
+        width={size}
+        height={size}
+        className="relative drop-shadow-[0_6px_14px_rgba(15,12,41,0.45)]"
+      >
+        <defs>
+          <radialGradient id={`fur-${uid}`} cx="38%" cy="30%" r="72%">
+            <stop offset="0%" stopColor={p.furLight} />
+            <stop offset="60%" stopColor={p.furMid} />
+            <stop offset="100%" stopColor={p.furDark} />
+          </radialGradient>
+          <linearGradient id={`ear-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#fda4af" />
+            <stop offset="100%" stopColor="#f472b6" stopOpacity="0.65" />
+          </linearGradient>
+          <linearGradient
+            id={`scarf-${uid}`}
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%"
+          >
+            <stop offset="0%" stopColor={p.scarf} />
+            <stop offset="100%" stopColor={p.scarfDark} />
+          </linearGradient>
+        </defs>
+
+        {/* Ground soft shadow */}
+        <ellipse cx="55" cy="99" rx="30" ry="5" fill="rgba(0,0,0,0.28)" />
+
+        {/* Expressive animated tail */}
         <path
-          d="M82 70 Q96 66 92 50 Q90 42 84 44 Q80 46 84 52 Q87 60 78 62"
-          fill={furDark}
-          opacity=".9"
+          d="M84 77 Q103 72 99 54 Q96 44 89 47 Q84 50 88 57 Q92 66 80 68"
+          fill={p.furDark}
+          stroke={p.furDark}
+          strokeWidth="1.5"
+          strokeLinejoin="round"
         >
           {animate && (
             <animateTransform
               attributeName="transform"
               type="rotate"
-              values="0 80 65; 8 80 65; 0 80 65"
-              dur="3s"
+              values="0 84 72; 9 84 72; 0 84 72"
+              dur="2.8s"
               repeatCount="indefinite"
             />
           )}
         </path>
+
+        {/* Left & Right Plush Ears */}
         <path
-          d="M22 34 L18 8 L44 24 Z"
-          fill={fur}
-          stroke={furDark}
-          strokeWidth="2"
+          d="M24 41 Q19 14 25 12 Q38 14 48 30 Z"
+          fill={`url(#fur-${uid})`}
+          stroke={p.furDark}
+          strokeWidth="2.2"
           strokeLinejoin="round"
         />
         <path
-          d="M78 34 L82 8 L56 24 Z"
-          fill={fur}
-          stroke={furDark}
-          strokeWidth="2"
+          d="M86 41 Q91 14 85 12 Q72 14 62 30 Z"
+          fill={`url(#fur-${uid})`}
+          stroke={p.furDark}
+          strokeWidth="2.2"
           strokeLinejoin="round"
         />
-        <path d="M25 28 L23 15 L37 24 Z" fill="#fda4af" opacity=".8" />
-        <path d="M75 28 L77 15 L63 24 Z" fill="#fda4af" opacity=".8" />
+        <path
+          d="M27 35 Q25 21 29 20 Q36 22 42 31 Z"
+          fill={`url(#ear-${uid})`}
+        />
+        <path
+          d="M83 35 Q85 21 81 20 Q74 22 68 31 Z"
+          fill={`url(#ear-${uid})`}
+        />
+
+        {/* Main Plush Head/Body */}
         <ellipse
-          cx="50"
-          cy="62"
+          cx="55"
+          cy="64"
           rx="36"
-          ry="30"
-          fill={fur}
-          stroke={furDark}
-          strokeWidth="2"
+          ry="31"
+          fill={`url(#fur-${uid})`}
+          stroke={p.furDark}
+          strokeWidth="2.2"
         />
+
+        {/* Soft specular top shine */}
+        <ellipse
+          cx="43"
+          cy="43"
+          rx="14"
+          ry="6"
+          fill="#ffffff"
+          opacity="0.22"
+          transform="rotate(-14 43 43)"
+        />
+
+        {/* Forehead tabby tufts */}
         <path
-          d="M38 36 q2 6 0 10 M50 34 q2 6 0 10 M62 36 q-2 6 0 10"
-          stroke={furDark}
-          strokeWidth="3"
+          d="M44 37 q1.5 6 0 10 M55 35 q1.5 7 0 11 M66 37 q-1.5 6 0 10"
+          stroke={p.furDark}
+          strokeWidth="2.8"
           strokeLinecap="round"
           fill="none"
-          opacity=".55"
+          opacity="0.48"
         />
-        <ellipse cx="50" cy="74" rx="20" ry="15" fill="#fff" opacity=".35" />
+
+        {/* Cream muzzle & belly */}
         <ellipse
-          cx="32"
-          cy="88"
+          cx="55"
+          cy="76"
+          rx="22"
+          ry="15"
+          fill="#ffffff"
+          opacity="0.45"
+        />
+
+        {/* Cozy Scarf & Star Charm */}
+        <path
+          d="M27 83 Q55 94 83 83 Q84 89 79 92 Q55 100 31 92 Q26 89 27 83 Z"
+          fill={`url(#scarf-${uid})`}
+          stroke={p.scarfDark}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx="55"
+          cy="92"
+          r="5"
+          fill="#fde047"
+          stroke="#ca8a04"
+          strokeWidth="1.2"
+        />
+        <circle cx="53.6" cy="90.6" r="1.4" fill="#ffffff" opacity="0.85" />
+
+        {/* Cute Paws */}
+        <ellipse
+          cx="35"
+          cy="93"
           rx="9"
           ry="6"
-          fill={fur}
-          stroke={furDark}
+          fill={`url(#fur-${uid})`}
+          stroke={p.furDark}
           strokeWidth="2"
         />
         <ellipse
-          cx="68"
-          cy="88"
+          cx="75"
+          cy="93"
           rx="9"
           ry="6"
-          fill={fur}
-          stroke={furDark}
+          fill={`url(#fur-${uid})`}
+          stroke={p.furDark}
           strokeWidth="2"
         />
+        <circle cx="35" cy="93.5" r="2.2" fill="#fda4af" opacity="0.8" />
+        <circle cx="75" cy="93.5" r="2.2" fill="#fda4af" opacity="0.8" />
+
+        {/* Expressive Eyes */}
         {mood === "sleep" || blink ? (
-          <g stroke="#3b3561" strokeWidth="3" strokeLinecap="round">
-            <line x1="30" y1="58" x2="42" y2="58" />
-            <line x1="58" y1="58" x2="70" y2="58" />
+          <g stroke="#2e2654" strokeWidth="3" strokeLinecap="round" fill="none">
+            <path d="M34 61 Q40 65 46 61" />
+            <path d="M64 61 Q70 65 76 61" />
           </g>
         ) : mood === "happy" || mood === "love" ? (
           <g
-            stroke="#3b3561"
-            strokeWidth="3.5"
+            stroke="#2e2654"
+            strokeWidth="3.4"
             strokeLinecap="round"
             fill="none"
           >
-            <path d="M29 60 Q36 51 43 60" />
-            <path d="M57 60 Q64 51 71 60" />
-          </g>
-        ) : mood === "party" ? (
-          <g fill="#3b3561">
-            <circle cx="36" cy="57" r="5" />
-            <circle cx="64" cy="57" r="5" />
-            <circle cx="38" cy="55" r="1.6" fill="#fff" />
-            <circle cx="66" cy="55" r="1.6" fill="#fff" />
+            <path d="M33 62 Q40 53 47 62" />
+            <path d="M63 62 Q70 53 77 62" />
           </g>
         ) : (
           <g>
-            <ellipse cx="36" cy="58" rx="5.5" ry="7" fill="#3b3561" />
-            <ellipse cx="64" cy="58" rx="5.5" ry="7" fill="#3b3561" />
-            <circle cx="38" cy="55" r="2" fill="#fff" />
-            <circle cx="66" cy="55" r="2" fill="#fff" />
+            <ellipse cx="40" cy="60" rx="6" ry="7.2" fill="#231c42" />
+            <ellipse cx="70" cy="60" rx="6" ry="7.2" fill="#231c42" />
+            {/* Dual studio catchlights */}
+            <circle cx="42.2" cy="57" r="2.3" fill="#ffffff" />
+            <circle cx="72.2" cy="57" r="2.3" fill="#ffffff" />
+            <circle cx="38" cy="63" r="1.1" fill="#c4b5fd" opacity="0.8" />
+            <circle cx="68" cy="63" r="1.1" fill="#c4b5fd" opacity="0.8" />
             {mood === "focus" && (
-              <g stroke="#3b3561" strokeWidth="3" strokeLinecap="round">
-                <line x1="28" y1="46" x2="44" y2="49" />
-                <line x1="72" y1="46" x2="56" y2="49" />
+              <g stroke="#2e2654" strokeWidth="2.8" strokeLinecap="round">
+                <line x1="32" y1="49" x2="47" y2="52" />
+                <line x1="78" y1="49" x2="63" y2="52" />
               </g>
             )}
           </g>
         )}
-        {f.blush && (
-          <g fill="#f472b6" opacity=".55">
-            <ellipse cx="26" cy="66" rx="6" ry="4" />
-            <ellipse cx="74" cy="66" rx="6" ry="4" />
+
+        {/* Rosy Cheeks */}
+        {p.blush && (
+          <g fill="#f472b6" opacity="0.52">
+            <ellipse cx="29" cy="69" rx="6.5" ry="3.8" />
+            <ellipse cx="81" cy="69" rx="6.5" ry="3.8" />
           </g>
         )}
-        <text
-          x="50"
-          y="72"
-          textAnchor="middle"
-          fontSize={mood === "party" ? 13 : 11}
-          fill="#3b3561"
-          fontWeight="bold"
+
+        {/* Nose + Vector Mouth */}
+        <path d="M52.5 66 Q55 64.5 57.5 66 L55 68.8 Z" fill="#f472b6" />
+        {mood === "party" ? (
+          <path
+            d="M49 71 Q55 79 61 71 Z"
+            fill="#fb7185"
+            stroke="#2e2654"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        ) : mood === "focus" ? (
+          <path
+            d="M50 73 L60 73"
+            stroke="#2e2654"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        ) : mood === "think" ? (
+          <path
+            d="M50 73 Q53 71 55 73 Q57 75 60 73"
+            stroke="#2e2654"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            fill="none"
+          />
+        ) : mood === "sleep" ? (
+          <circle
+            cx="55"
+            cy="73.5"
+            r="2.4"
+            fill="#f472b6"
+            opacity="0.7"
+            stroke="#2e2654"
+            strokeWidth="1.5"
+          />
+        ) : (
+          <path
+            d="M48.5 71 Q51.7 75 55 71.5 Q58.3 75 61.5 71"
+            stroke="#2e2654"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
+
+        {/* Delicate Whiskers */}
+        <g
+          stroke="#ffffff"
+          strokeWidth="1.4"
+          opacity="0.65"
+          strokeLinecap="round"
         >
-          {mood === "sleep" ? "–" : f.mouth}
-        </text>
-        <g stroke="#fff" strokeWidth="1.4" opacity=".7" strokeLinecap="round">
-          <line x1="14" y1="64" x2="26" y2="66" />
-          <line x1="14" y1="71" x2="26" y2="69" />
-          <line x1="86" y1="64" x2="74" y2="66" />
-          <line x1="86" y1="71" x2="74" y2="69" />
+          <line x1="16" y1="66" x2="28" y2="68" />
+          <line x1="16" y1="73" x2="28" y2="71" />
+          <line x1="94" y1="66" x2="82" y2="68" />
+          <line x1="94" y1="73" x2="82" y2="71" />
         </g>
+
+        {/* Mood Accessories */}
         {mood === "party" && (
           <g>
             <path
-              d="M50 4 L38 32 L62 32 Z"
+              d="M55 4 L43 32 L67 32 Z"
               fill="#f472b6"
               stroke="#be185d"
               strokeWidth="2"
               strokeLinejoin="round"
             />
-            <circle cx="50" cy="4" r="4" fill="#fff" />
-            <circle cx="46" cy="22" r="2.4" fill="#fde047" />
-            <circle cx="54" cy="26" r="2.4" fill="#67e8f9" />
+            <circle cx="55" cy="4" r="4.2" fill="#fef08a" />
+            <circle cx="51" cy="21" r="2.3" fill="#fde047" />
+            <circle cx="59" cy="25" r="2.3" fill="#67e8f9" />
           </g>
         )}
         {mood === "sleep" && (
-          <g fill="#c4b5fd" fontWeight="bold">
-            <text x="80" y="24" fontSize="12">
+          <g fill="#ddd6fe" fontWeight="bold">
+            <text x="84" y="25" fontSize="11">
               z
             </text>
-            <text x="87" y="14" fontSize="16">
+            <text x="92" y="15" fontSize="15">
               z
             </text>
-            <text x="72" y="34" fontSize="9">
+            <text x="76" y="35" fontSize="9">
               z
             </text>
           </g>
         )}
         {mood === "think" && (
-          <g fill="#fff" opacity=".9">
-            <circle cx="82" cy="34" r="3" />
-            <circle cx="88" cy="26" r="4.5" />
-            <circle cx="80" cy="40" r="2" />
+          <g fill="#e0f2fe" opacity="0.92">
+            <circle cx="86" cy="36" r="2.6" />
+            <circle cx="92" cy="28" r="4" />
+            <circle cx="82" cy="43" r="1.8" />
           </g>
         )}
+        {mood === "love" && (
+          <path
+            d="M89 24 C89 20 84 20 84 24 C84 28 89 31 89 31 C89 31 94 28 94 24 C94 20 89 20 89 24 Z"
+            fill="#fb7185"
+          />
+        )}
       </svg>
-      {mood === "party" && (
-        <div className="absolute -right-1 -top-1 animate-bounce text-xl">
-          🎉
-        </div>
-      )}
     </div>
   );
 }
@@ -253,11 +462,11 @@ export function BondookCard({
 }) {
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [careMsg, setCareMsg] = useState<string | null>(null);
-  const [hearts, setHearts] = useState<number>(() => {
-    if (typeof window === "undefined") return 3;
-    const saved = Number(window.localStorage.getItem("togtmol:bondook:hearts"));
-    return Number.isFinite(saved) && saved > 0 ? saved : 3;
-  });
+  const hearts = useSyncExternalStore(
+    subscribeHearts,
+    getHeartsSnapshot,
+    () => 3,
+  );
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -274,15 +483,7 @@ export function BondookCard({
     onMood?.(nextMood);
     setCareMsg(reaction);
     triggerEmojiBurst(emojis);
-    setHearts((prev) => {
-      const next = prev + 1;
-      try {
-        window.localStorage.setItem("togtmol:bondook:hearts", String(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    incrementHearts();
     window.setTimeout(() => setCareMsg(null), 5500);
   };
 
@@ -305,33 +506,33 @@ export function BondookCard({
 
   return (
     <div className={`glass rounded-3xl p-4 ${compact ? "" : "md:p-5"}`}>
-      <div className="flex items-start gap-3">
-        <BondookAvatar mood={mood} size={compact ? 64 : 80} />
+      <div className="flex items-start gap-3.5">
+        <BondookAvatar mood={mood} size={compact ? 68 : 86} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-display text-sm font-bold tracking-wide text-white">
               БОНДООК
             </span>
-            <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-              ● онлайн
+            <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
+              ● хамт байна
             </span>
             {typeof level === "number" && (
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/75">
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white/80">
                 Lv. {level}
               </span>
             )}
             <span
-              className="rounded-full bg-pink-500/20 px-2 py-0.5 text-[10px] font-bold text-pink-200"
+              className="rounded-full bg-pink-500/20 px-2.5 py-0.5 text-xs font-bold text-pink-200"
               title="Бондоокийн дотносол"
             >
               💖 {hearts}
             </span>
           </div>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-white/85">
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/90">
             {careMsg ?? message ?? BONDOOK_QUOTES[quoteIdx]}
           </p>
           {!compact && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() =>
@@ -341,7 +542,7 @@ export function BondookCard({
                     ["💕", "🥰", "🐾", "✨"],
                   )
                 }
-                className="rounded-xl bg-pink-500/15 px-2.5 py-1 text-[11px] font-semibold text-pink-100 ring-1 ring-pink-400/25 transition hover:scale-105 hover:bg-pink-500/25 active:scale-95"
+                className="min-h-[38px] rounded-xl bg-pink-500/15 px-3 py-1.5 text-xs font-semibold text-pink-100 ring-1 ring-pink-400/25 transition hover:scale-105 hover:bg-pink-500/25 active:scale-95"
               >
                 👋 Илэх
               </button>
@@ -354,7 +555,7 @@ export function BondookCard({
                     ["🍪", "😋", "💛", "✨"],
                   )
                 }
-                className="rounded-xl bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 ring-1 ring-amber-400/25 transition hover:scale-105 hover:bg-amber-500/25 active:scale-95"
+                className="min-h-[38px] rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-100 ring-1 ring-amber-400/25 transition hover:scale-105 hover:bg-amber-500/25 active:scale-95"
               >
                 🍪 Жигнэмэг
               </button>
@@ -367,24 +568,22 @@ export function BondookCard({
                     ["🧋", "🌸", "🎉", "💜"],
                   )
                 }
-                className="rounded-xl bg-purple-500/15 px-2.5 py-1 text-[11px] font-semibold text-purple-100 ring-1 ring-purple-400/25 transition hover:scale-105 hover:bg-purple-500/25 active:scale-95"
+                className="min-h-[38px] rounded-xl bg-purple-500/15 px-3 py-1.5 text-xs font-semibold text-purple-100 ring-1 ring-purple-400/25 transition hover:scale-105 hover:bg-purple-500/25 active:scale-95"
               >
                 🧋 Цай өгөх
               </button>
             </div>
           )}
           {lastReflection && (
-            <div className="mt-2 rounded-2xl bg-white/[.05] px-3 py-2 ring-1 ring-white/10">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+            <div className="mt-2.5 rounded-2xl bg-white/[.05] px-3 py-2 ring-1 ring-white/10">
+              <div className="text-xs font-bold uppercase tracking-wider text-white/55">
                 Сүүлчийн тэмдэглэл
               </div>
-              <p className="mt-0.5 text-[12px] text-white/80">
-                {lastReflection}
-              </p>
+              <p className="mt-0.5 text-xs text-white/85">{lastReflection}</p>
             </div>
           )}
           {!compact && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 {moods.map((m) => (
                   <button
@@ -392,9 +591,9 @@ export function BondookCard({
                     type="button"
                     onClick={() => onMood?.(m)}
                     title={`Бондоокийн төлөв: ${m}`}
-                    className={`rounded-xl px-2 py-1 text-sm transition-all hover:scale-110 ${
+                    className={`min-h-[38px] min-w-[38px] rounded-xl px-2 py-1 text-base transition-all hover:scale-110 ${
                       mood === m
-                        ? "bg-white/20 ring-1 ring-white/30"
+                        ? "bg-white/20 ring-1 ring-white/35"
                         : "bg-white/5 hover:bg-white/10"
                     }`}
                   >
@@ -406,9 +605,9 @@ export function BondookCard({
                 <button
                   type="button"
                   onClick={onOpenChat}
-                  className="inline-flex items-center gap-1 rounded-xl bg-white/8 px-2.5 py-1.5 text-[11px] font-bold text-white/80 ring-1 ring-white/12 transition hover:bg-white/15 hover:text-white"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/8 px-3 py-1.5 text-xs font-bold text-white/85 ring-1 ring-white/12 transition hover:bg-white/15 hover:text-white"
                 >
-                  Бондооктой ярилцах <ArrowRight size={12} />
+                  Бондооктой ярилцах <ArrowRight size={13} />
                 </button>
               )}
             </div>
