@@ -59,18 +59,13 @@ import { LanguageProvider, useI18n } from "./i18n/language-provider";
 import { LanguageSwitcher } from "./i18n/language-switcher";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 import { StudyTimer, TimerWatch } from "./timer/study-timer";
-import { StudyCalendar } from "./calendar/study-calendar";
 import { Subjects } from "./subjects/subjects";
 import { Goals } from "./goals/goals";
-import { Achievements } from "./achievements/achievements";
-import { Settings } from "./settings/settings";
 import { PwaManager } from "./settings/pwa";
 import { RoomBackground } from "./v9/room-background";
 import { BondookAvatar } from "./v9/bondook-widget";
 import { SoundStudioView, useSoundEngine } from "./v9/audio-mixer";
-import { VoiceFlowBar } from "./v9/voice-flowbar";
 import { AuthModal, type AuthModalTab } from "./v9/auth-modal";
-import { QuickToolsModal } from "./v9/quick-tools";
 import { EmojiBurstLayer } from "./v9/emoji-burst";
 import { ProfileAvatarBadge } from "./v9/profile-avatar";
 import {
@@ -87,6 +82,24 @@ function LocalizedLoading() {
   const { t } = useI18n();
   return <p role="status">{t("common.loading")}</p>;
 }
+const StudyCalendar = dynamic(
+  () => import("./calendar/study-calendar").then((m) => m.StudyCalendar),
+  { loading: () => <LocalizedLoading /> },
+);
+const Achievements = dynamic(
+  () => import("./achievements/achievements").then((m) => m.Achievements),
+  { loading: () => <LocalizedLoading /> },
+);
+const Settings = dynamic(
+  () => import("./settings/settings").then((m) => m.Settings),
+  { loading: () => <LocalizedLoading /> },
+);
+const VoiceFlowBar = dynamic(() =>
+  import("./v9/voice-flowbar").then((m) => m.VoiceFlowBar),
+);
+const QuickToolsModal = dynamic(() =>
+  import("./v9/quick-tools").then((m) => m.QuickToolsModal),
+);
 const KnowledgeHub = dynamic(
   () => import("./knowledge/hub").then((m) => m.KnowledgeHub),
   { loading: () => <LocalizedLoading /> },

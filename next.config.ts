@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
-// Report-only for now: the policy records violations so it can be tightened
-// against real traffic before anything is blocked.
+// Enforced in production (with violation reporting); report-only in development.
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 let supabaseOrigins = "https://*.supabase.co wss://*.supabase.co";
 if (supabase)
@@ -18,7 +17,7 @@ const csp = [
   "object-src 'none'",
   ...(isProd ? ["frame-ancestors 'none'"] : []),
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -42,13 +41,23 @@ const config: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          ...(isProd ? [{ key: "X-Frame-Options", value: "DENY" }] : []),
+          ...(isProd
+            ? [
+                { key: "X-Frame-Options", value: "DENY" },
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=31536000; includeSubDomains",
+                },
+              ]
+            : []),
           {
             key: "Permissions-Policy",
             value: "geolocation=(), payment=(), usb=(), microphone=(self)",
           },
           {
-            key: "Content-Security-Policy-Report-Only",
+            key: isProd
+              ? "Content-Security-Policy"
+              : "Content-Security-Policy-Report-Only",
             value: csp,
           },
           { key: "Reporting-Endpoints", value: 'csp="/api/csp-report"' },

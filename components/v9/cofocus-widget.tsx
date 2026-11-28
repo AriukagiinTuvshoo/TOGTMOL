@@ -251,7 +251,7 @@ export function CoFocusWidget() {
     <div className="v9-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+          <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
             👥 Co-Focus хамтын өрөө
           </span>
           <h3 className="text-sm font-bold text-white">

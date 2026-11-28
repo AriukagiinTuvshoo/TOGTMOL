@@ -81,6 +81,12 @@ body {
   }
 }
 
+/* ── WCAG 2.2 High-Contrast Keyboard Focus Appearance ── */
+.v9-shell :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--v9-accent, #a78bfa);
+  outline-offset: 2px;
+}
+
 /* ── Custom Range Sliders (Master & 13-Channel Audio Mixer) ── */
 input[type="range"].v9-range {
   -webkit-appearance: none;
