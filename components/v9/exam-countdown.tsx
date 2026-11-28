@@ -61,8 +61,8 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
     data.subjects.find((s) => !s.deletedAt && !s.archived)?.id ?? "",
   );
 
-  const saveExams = async (nextExams: ExamItem[], msg?: string) => {
-    await run(async () => {
+  const saveExams = (nextExams: ExamItem[], msg?: string) =>
+    run(async () => {
       await store.mutate((d) => ({
         ...d,
         settings: {
@@ -75,7 +75,6 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
         },
       }));
     }, msg);
-  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,9 +86,10 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
       targetHours: Math.max(1, Math.min(500, Number(targetHours) || 20)),
       subjectId: subjectId || null,
     };
-    await saveExams([...exams, item], "Шалгалтын тоолол нэмэгдлээ! 🎯");
-    setTitle("");
-    setAdding(false);
+    if (await saveExams([...exams, item], "Шалгалтын тоолол нэмэгдлээ! 🎯")) {
+      setTitle("");
+      setAdding(false);
+    }
   };
 
   const scheduleTodayBlock = async (exam: ExamItem, recommendedMin: number) => {

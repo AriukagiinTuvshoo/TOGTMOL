@@ -221,27 +221,29 @@ export function AuthModal({
     }
     setTestBusy(true);
     setTestResult(null);
-    writeGeminiConfig({
-      apiKey: cleanKey,
-      enabled: true,
-      model: geminiCfg.model,
-    });
-    // Also mark aiEnabled = true in StudyStore so Bondook Chat switches immediately to Online AI
-    await store.mutate(
-      (d) => ({
-        ...d,
-        settings: {
-          ...d.settings,
-          updatedAt: Date.now(),
-          extras: { ...d.settings.extras, aiEnabled: true },
-        },
-      }),
-      { reportError: false, reportBusy: false },
-    );
     const res = await testGeminiConnection({
       apiKey: cleanKey,
       model: geminiCfg.model,
     });
+    if (res.ok) {
+      writeGeminiConfig({
+        apiKey: cleanKey,
+        enabled: true,
+        model: geminiCfg.model,
+      });
+      // Mark aiEnabled = true in StudyStore only after a verified connection
+      await store.mutate(
+        (d) => ({
+          ...d,
+          settings: {
+            ...d.settings,
+            updatedAt: Date.now(),
+            extras: { ...d.settings.extras, aiEnabled: true },
+          },
+        }),
+        { reportError: false, reportBusy: false },
+      );
+    }
     setTestBusy(false);
     setTestResult({
       ok: res.ok,

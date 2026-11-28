@@ -59,9 +59,9 @@ export function PrivacyCenter() {
             </p>
           </div>
           <div className="privacy-status-orb" aria-hidden="true">
-            <span>LOCKED</span>
+            <span>{language === "en" ? "LOCKED" : "ХАМГААЛСАН"}</span>
             <strong>∞</strong>
-            <small>Өөрийн өгөгдөл</small>
+            <small>{language === "en" ? "Your data" : "Өөрийн өгөгдөл"}</small>
           </div>
         </div>
         <section className="card privacy-status-card">

@@ -107,8 +107,8 @@ export function KnowledgeGraph({
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
-            🕸️ Knowledge Map
+          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+            🕸️ Мэдлэгийн зураг
           </span>
           <h3 className="text-sm font-semibold text-white">
             Мэдлэгийн холбоос ба эзэмшилт

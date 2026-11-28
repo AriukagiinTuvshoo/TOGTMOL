@@ -255,7 +255,7 @@ function Shell() {
     if (!state.ready || !simpleProfile || user) return;
     const expectedNs = namespaceForProfile(simpleProfile.id);
     if (state.namespace === "guest") {
-      void store.switchNamespace(expectedNs, true).catch(() => {});
+      void store.switchNamespace(expectedNs, true).catch(store.reportError);
     }
   }, [simpleProfile, state.namespace, state.ready, store, user]);
 
@@ -300,7 +300,7 @@ function Shell() {
       prevTimerPhaseRef.current !== "focus" &&
       engine.getSnapshot().activeCount === 0
     ) {
-      engine.applyPreset(room.preset || "rainy_cafe");
+      engine.applyPreset(room.preset || "rainy-cafe");
     }
     prevTimerPhaseRef.current = currentPhase;
   }, [
@@ -686,7 +686,7 @@ function Shell() {
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
-            className="grid h-8 w-8 place-items-center rounded-xl bg-white/8 text-white/70 hover:bg-white/15"
+            className="grid h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/70 hover:bg-white/15 lg:h-8 lg:w-8"
             aria-label="Цэс хаах"
           >
             <X size={15} />
@@ -847,7 +847,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setVoiceBarOpen((v) => !v)}
-                className={`grid h-9 w-9 place-items-center rounded-xl ring-1 transition ${
+                className={`grid h-11 w-11 place-items-center rounded-xl ring-1 transition lg:h-9 lg:w-9 ${
                   voiceBarOpen
                     ? "bg-amber-400 text-slate-950 ring-amber-300"
                     : "bg-white/8 text-white/80 ring-white/10 hover:bg-white/15"
@@ -862,7 +862,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setQuickToolsOpen(true)}
-                className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15 lg:h-9 lg:w-9"
                 title="Оюутны түргэн хэрэгсэл ба хүртээмж (Alt+K)"
                 aria-label="Оюутны түргэн хэрэгсэл"
               >
@@ -872,7 +872,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setShield(true)}
-                className="hidden h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 sm:grid"
+                className="hidden h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 sm:grid lg:h-9 lg:w-9"
                 title="Фокус бамбай"
                 aria-label="Фокус бамбай"
               >
@@ -882,7 +882,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setShowRooms(true)}
-                className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[12px] font-bold text-white ring-1 transition hover:scale-[1.02]"
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold text-white ring-1 transition hover:scale-[1.02] lg:min-h-0"
                 style={{
                   background: `${accent}2c`,
                   borderColor: `${accent}55`,
@@ -895,11 +895,11 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => setAuthModalTab("account")}
-                className="flex items-center gap-1.5 rounded-xl bg-white/8 px-2.5 py-2 text-[11.5px] font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15"
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white/8 px-2.5 py-2 text-xs font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15 lg:min-h-0"
                 title="Профайл, Бүртгэл ба Google AI тохиргоо"
                 aria-label="Нэвтрэх ба бүртгэл"
               >
-                {simpleProfile ? (
+                {!state.namespace.startsWith("account:") && simpleProfile ? (
                   <span className="text-sm leading-none">
                     {simpleProfile.avatar}
                   </span>
@@ -907,11 +907,13 @@ function Shell() {
                   <UserIcon size={14} />
                 )}
                 <span className="hidden sm:inline">
-                  {simpleProfile
-                    ? simpleProfile.name
-                    : user
-                      ? user.email?.split("@")[0]
-                      : "Нэвтрэх"}
+                  {state.namespace.startsWith("account:") && user
+                    ? user.email?.split("@")[0]
+                    : simpleProfile
+                      ? simpleProfile.name
+                      : user
+                        ? user.email?.split("@")[0]
+                        : "Нэвтрэх"}
                 </span>
               </button>
 
@@ -937,7 +939,7 @@ function Shell() {
 
               <button
                 type="button"
-                className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 lg:h-9 lg:w-9"
                 aria-label={t("shell.settings")}
                 title="Бүх цэс ба тохиргоо"
                 onClick={() => setDrawerOpen((v) => !v)}
@@ -1023,7 +1025,7 @@ function Shell() {
               <button
                 type="button"
                 onClick={() => go("focus")}
-                className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-red-500/20 px-3 py-1 text-[11.5px] font-bold text-red-200 ring-1 ring-red-400/40"
+                className="flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-red-500/20 px-3.5 py-1.5 text-xs font-bold text-red-200 ring-1 ring-red-400/40"
               >
                 <span className="h-2 w-2 animate-pulse rounded-full bg-red-400" />
                 <span>{liveTimerClock}</span>
@@ -1034,7 +1036,7 @@ function Shell() {
                 key={`m-${tab.id}`}
                 type="button"
                 onClick={tab.onClick}
-                className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold transition ${
+                className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   tab.active
                     ? "text-white"
                     : "bg-white/[0.06] text-white/75 active:bg-white/15"
@@ -1048,10 +1050,10 @@ function Shell() {
                     : undefined
                 }
               >
-                <tab.icon size={13} />
+                <tab.icon size={14} />
                 <span>{tab.label}</span>
                 {tab.badge ? (
-                  <span className="rounded-full bg-red-400 px-1.5 text-[10px] font-extrabold text-white">
+                  <span className="rounded-full bg-red-400 px-1.5 text-xs font-extrabold text-white">
                     {tab.badge}
                   </span>
                 ) : null}
@@ -1064,7 +1066,7 @@ function Shell() {
                   key={`ms-${item.view}`}
                   type="button"
                   onClick={() => go(item.view)}
-                  className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
+                  className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     isActive
                       ? "text-white"
                       : "bg-white/[0.04] text-white/65 active:bg-white/15"

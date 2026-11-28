@@ -10,6 +10,7 @@ import {
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { SupabaseAdapter, SyncEngine } from "@/lib/supabase/sync";
 import { actions } from "@/lib/persistence/actions";
+import { setActiveSimpleProfileId } from "@/lib/v9/simple-profile";
 import { useStoreState, useStudy } from "./use-study";
 interface AccountContextValue {
   client: SupabaseClient | null;
@@ -104,15 +105,18 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       .metadata<boolean>(`account-enabled:${user.id}`)
       .then((enabled) => {
         if (active) setSyncEnabled(Boolean(enabled));
+        const currentNs = store.getSnapshot().namespace;
         if (
           active &&
           enabled &&
-          store.getSnapshot().namespace === "guest" &&
+          (currentNs === "guest" || currentNs.startsWith("profile:")) &&
           !store.getSnapshot().data.activeTimer
-        )
+        ) {
+          setActiveSimpleProfileId(null);
           void store
             .switchNamespace(`account:${user.id}`)
             .catch(store.reportError);
+        }
       })
       .catch(store.reportError);
     return () => {
@@ -161,6 +165,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         "Бүртгэлтэй нэгтгэхийн өмнө",
         JSON.stringify(guest.data),
       );
+    setActiveSimpleProfileId(null);
     await store.switchNamespace(`account:${user.id}`);
     if (guest)
       await store.importData(
