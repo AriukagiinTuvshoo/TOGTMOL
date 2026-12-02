@@ -27,6 +27,7 @@ type LanguageContextValue = {
   language: Language;
   setLanguage: (language: Language) => void;
   t: (key: TranslationKey) => string;
+  tx: (mn: string, en: string) => string;
   formatDate: (
     value: Date | number | string,
     options?: Intl.DateTimeFormatOptions,
@@ -100,6 +101,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       language,
       setLanguage,
       t: (key) => translate(language, key),
+      tx: (mn, en) => (language === "en" ? en : mn),
       formatDate: (value, options) => formatDate(value, language, options),
       formatMonth: (value) => formatMonth(value, language),
       formatWeekday: (value, short) => formatWeekday(value, language, short),
@@ -112,8 +114,18 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
+const DEFAULT_CONTEXT: LanguageContextValue = {
+  language: "mn",
+  setLanguage: () => {},
+  t: (key) => translate("mn", key),
+  tx: (mn) => mn,
+  formatDate: (value, options) => formatDate(value, "mn", options),
+  formatMonth: (value) => formatMonth(value, "mn"),
+  formatWeekday: (value, short) => formatWeekday(value, "mn", short),
+  formatTime: (value) => formatTime(value, "mn"),
+  formatNumber: (value) => formatNumber(value, "mn"),
+};
+
 export function useI18n() {
-  const value = useContext(Context);
-  if (!value) throw Error("LanguageProvider is required.");
-  return value;
+  return useContext(Context) ?? DEFAULT_CONTEXT;
 }

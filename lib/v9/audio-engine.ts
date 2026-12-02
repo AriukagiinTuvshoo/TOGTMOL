@@ -142,6 +142,50 @@ export interface Preset {
   mix: Partial<Record<ChannelId, number>>;
 }
 
+const CHANNEL_DESC_EN: Record<ChannelId, string> = {
+  rain: "Rain on glass",
+  ocean: "Gentle waves",
+  forest: "Breeze & birds",
+  cafe: "Soft café murmur",
+  fire: "Warm hearth crackle",
+  wind: "Mountain breeze",
+  white: "White noise",
+  pink: "Pink noise",
+  brown: "Deep brown noise",
+  drone: "Deep focus drone",
+  binaural: "Alpha wave 10Hz",
+  lofi: "Warm lo-fi chords",
+  purr: "Cozy cat purr",
+};
+
+const PRESET_DESC_EN: Record<string, string> = {
+  "deep-night": "Rain + drone + binaural — late-night study",
+  "rainy-cafe": "Rain + café murmur + warm lo-fi",
+  "forest-dawn": "Birds + breeze — morning reading",
+  "deep-space": "Drone + white noise — coding & math",
+  "cabin-fire": "Fireplace + wind + rain — cozy evening",
+  "library-hush": "Soft café + brown noise — quiet library",
+  "ocean-breath": "Waves + breeze — calm breathing",
+  "sakura-lofi": "Lo-fi + forest — light review",
+  "cozy-purr": "Cat purr + fire — gentlest comfort",
+  "pure-focus": "Brown noise + binaural — deep work",
+  "exam-mode": "Pink noise + drone — zero distraction",
+};
+
+export function channelLocalized(ch: ChannelDef, lang: "mn" | "en" = "mn") {
+  return {
+    name: lang === "en" ? ch.name : ch.nameMn,
+    desc: lang === "en" ? (CHANNEL_DESC_EN[ch.id] ?? ch.desc) : ch.desc,
+  };
+}
+
+export function presetLocalized(p: Preset, lang: "mn" | "en" = "mn") {
+  return {
+    name: lang === "en" ? p.name : p.nameMn,
+    desc: lang === "en" ? (PRESET_DESC_EN[p.id] ?? p.desc) : p.desc,
+  };
+}
+
 export const PRESETS: Preset[] = [
   {
     id: "deep-night",

@@ -73,9 +73,19 @@ import {
   namespaceForProfile,
   subscribeSimpleProfile,
 } from "@/lib/v9/simple-profile";
-import { ROOMS, resolveV9RoomId, roomById } from "@/lib/v9/rooms";
-import { PRESETS, engine } from "@/lib/v9/audio-engine";
-import { BONDOOK_TIPS, fmtClock, fmtMnDuration } from "@/lib/v9/focus";
+import {
+  ROOMS,
+  resolveV9RoomId,
+  roomById,
+  roomLocalized,
+} from "@/lib/v9/rooms";
+import { PRESETS, engine, presetLocalized } from "@/lib/v9/audio-engine";
+import {
+  BONDOOK_TIPS,
+  fmtClock,
+  fmtDuration,
+  getBondookTips,
+} from "@/lib/v9/focus";
 import { APP_VERSION_LABEL } from "@/lib/version";
 
 function LocalizedLoading() {
@@ -241,7 +251,7 @@ function Shell() {
     } = useStudy(),
     state = useStoreState(),
     { status, user } = useAccount(),
-    { t, language } = useI18n(),
+    { t, tx, language } = useI18n(),
     soundState = useSoundEngine(),
     timerNow = useClock(Boolean(data.activeTimer?.running));
 
@@ -533,7 +543,7 @@ function Shell() {
   }[] = [
     {
       id: "room-home",
-      label: "Миний өрөө",
+      label: tx("Миний өрөө", "My Room"),
       icon: House,
       active: view === "overview" && !soundSubView,
       onClick: () => {
@@ -543,7 +553,7 @@ function Shell() {
     },
     {
       id: "sound",
-      label: "Дуу",
+      label: tx("Дуу", "Sound"),
       icon: Volume2,
       active: view === "overview" && soundSubView,
       badge: soundState.activeCount || undefined,
@@ -554,14 +564,14 @@ function Shell() {
     },
     {
       id: "timer",
-      label: "Цаг",
+      label: tx("Цаг", "Timer"),
       icon: TimerIcon,
       active: view === "timer",
       onClick: () => go("timer"),
     },
     {
       id: "knowledge",
-      label: "Мэдлэг",
+      label: tx("Мэдлэг", "Knowledge"),
       icon: Brain,
       active: view === "knowledge",
       badge: dueCards || undefined,
@@ -569,7 +579,7 @@ function Shell() {
     },
     {
       id: "goals",
-      label: "Зорилго",
+      label: tx("Зорилго", "Goals"),
       icon: Target,
       active: view === "goals",
       badge: openTasksCount || undefined,
@@ -577,7 +587,7 @@ function Shell() {
     },
     {
       id: "statistics",
-      label: "Статистик",
+      label: tx("Статистик", "Statistics"),
       icon: ChartColumn,
       active: view === "statistics",
       onClick: () => go("statistics"),
@@ -589,14 +599,20 @@ function Shell() {
     label: string;
     icon: LucideIcon;
   }[] = [
-    { view: "calendar", label: "Календарь", icon: Calendar },
-    { view: "subjects", label: "Хичээлүүд", icon: BookOpen },
-    { view: "assistant", label: "Бондоок", icon: Sparkles },
-    { view: "achievements", label: "Амжилт", icon: Award },
-    { view: "settings", label: "Тохиргоо", icon: SettingsIcon },
+    { view: "calendar", label: tx("Календарь", "Calendar"), icon: Calendar },
+    { view: "subjects", label: tx("Хичээлүүд", "Subjects"), icon: BookOpen },
+    { view: "assistant", label: tx("Бондоок", "Bondook"), icon: Sparkles },
+    {
+      view: "achievements",
+      label: tx("Амжилт", "Achievements"),
+      icon: Award,
+    },
+    { view: "settings", label: tx("Тохиргоо", "Settings"), icon: SettingsIcon },
   ];
 
-  const tip = BONDOOK_TIPS[tipIdx];
+  const tips = getBondookTips(language);
+  const tip = tips[tipIdx % tips.length] ?? BONDOOK_TIPS[0];
+  const roomCopy = roomLocalized(room, language);
 
   return (
     <div
@@ -625,10 +641,13 @@ function Shell() {
           <div className="anim-pop flex max-w-md flex-col items-center text-center">
             <ShieldCheck size={44} style={{ color: accent }} />
             <h2 className="mt-3 font-display text-2xl font-bold text-white">
-              Фокус бамбай 🛡️
+              {tx("Фокус бамбай 🛡️", "Focus Shield 🛡️")}
             </h2>
             <p className="mt-1 text-[13px] text-white/60">
-              Дэлхий түр хүлээнэ. Зөвхөн чи, амьсгал, зорилго.
+              {tx(
+                "Дэлхий түр хүлээнэ. Зөвхөн чи, амьсгал, зорилго.",
+                "The world can wait. Just you, your breath, and your goal.",
+              )}
             </p>
             <div className="mt-5">
               <BondookAvatar
@@ -640,23 +659,29 @@ function Shell() {
               <div className="rounded-2xl bg-white/8 p-3 ring-1 ring-white/12">
                 <Clock3 size={16} className="mx-auto text-white/60" />
                 <div className="mt-1 font-display text-[15px] font-bold text-white">
-                  {fmtMnDuration(todaySeconds)}
+                  {fmtDuration(todaySeconds, language)}
                 </div>
-                <div className="text-[10px] text-white/50">өнөөдөр</div>
+                <div className="text-[10px] text-white/50">
+                  {tx("өнөөдөр", "today")}
+                </div>
               </div>
               <div className="rounded-2xl bg-white/8 p-3 ring-1 ring-white/12">
                 <Flame size={16} className="mx-auto text-orange-400" />
                 <div className="mt-1 font-display text-[15px] font-bold text-white">
-                  {streak} өдөр
+                  {tx(`${streak} өдөр`, `${streak}d`)}
                 </div>
-                <div className="text-[10px] text-white/50">цуврал</div>
+                <div className="text-[10px] text-white/50">
+                  {tx("цуврал", "streak")}
+                </div>
               </div>
               <div className="rounded-2xl bg-white/8 p-3 ring-1 ring-white/12">
                 <Volume2 size={16} className="mx-auto text-white/60" />
                 <div className="mt-1 font-display text-[15px] font-bold text-white">
                   {soundState.activeCount}
                 </div>
-                <div className="text-[10px] text-white/50">суваг</div>
+                <div className="text-[10px] text-white/50">
+                  {tx("суваг", "channels")}
+                </div>
               </div>
             </div>
             <p className="mt-4 rounded-2xl bg-white/6 px-4 py-2.5 text-[13px] italic text-white/75 ring-1 ring-white/10">
@@ -670,7 +695,7 @@ function Shell() {
                 background: `linear-gradient(135deg, ${accent}, ${accent}77)`,
               }}
             >
-              <DoorOpen size={16} /> Бамбай буулгах
+              <DoorOpen size={16} /> {tx("Бамбай буулгах", "Exit Focus Shield")}
             </button>
           </div>
         </div>
@@ -691,7 +716,7 @@ function Shell() {
               <Icon name="leaf" size={22} />
             </span>
             <span>
-              тогтмол
+              {tx("тогтмол", "togtmol")}
               <span className="brand-version">
                 STUDY OS · {APP_VERSION_LABEL}
               </span>
@@ -701,10 +726,16 @@ function Shell() {
             type="button"
             onClick={() => setDrawerOpen(false)}
             className="grid h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/70 hover:bg-white/15 lg:h-8 lg:w-8"
-            aria-label="Цэс хаах"
+            aria-label={tx("Цэс хаах", "Close menu")}
           >
             <X size={15} />
           </button>
+        </div>
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/10">
+          <span className="text-xs font-semibold text-white/70">
+            {t("lang.label")}
+          </span>
+          <LanguageSwitcher compact />
         </div>
         <div className="nav-caption">{t("shell.mySpace")}</div>
         <nav aria-label={t("shell.mySpace")}>
@@ -805,13 +836,13 @@ function Shell() {
               </span>
               <span className="leading-tight">
                 <span className="block font-display text-[14.5px] font-bold tracking-wide text-white">
-                  ТОГТМОЛ{" "}
+                  {tx("ТОГТМОЛ", "TOGTMOL")}{" "}
                   <span className="text-xs font-bold" style={{ color: accent }}>
                     {APP_VERSION_LABEL}
                   </span>
                 </span>
                 <span className="hidden text-xs text-white/55 sm:block">
-                  Гүн төвлөрлийн өрөө
+                  {tx("Гүн төвлөрлийн өрөө", "Deep Focus Space")}
                 </span>
               </span>
             </button>
@@ -822,20 +853,20 @@ function Shell() {
                 <Flame size={12} /> {streak}
               </span>
               <span className="flex items-center gap-1 rounded-full bg-sky-400/15 px-2.5 py-1 text-[11px] font-bold text-sky-300 ring-1 ring-sky-400/25">
-                <Clock3 size={12} /> {fmtMnDuration(todaySeconds)}
+                <Clock3 size={12} /> {fmtDuration(todaySeconds, language)}
               </span>
               {data.activeTimer?.running && (
                 <button
                   type="button"
                   onClick={() => go("focus")}
                   className="flex items-center gap-1.5 rounded-full bg-red-400/15 px-2.5 py-1 text-[11px] font-bold text-red-300 ring-1 ring-red-400/30 transition hover:bg-red-400/25"
-                  title="Төвлөрөх цонх нээх"
+                  title={tx("Төвлөрөх цонх нээх", "Open focus view")}
                 >
                   <span className="relative flex h-2 w-2">
                     <span className="absolute h-full w-full animate-ping rounded-full bg-red-400" />
                     <span className="h-2 w-2 rounded-full bg-red-400" />
                   </span>
-                  ФОКУС
+                  {tx("ФОКУС", "FOCUS")}
                   <span className="font-display text-[12.5px] tabular-nums text-white">
                     {liveTimerClock}
                   </span>
@@ -863,8 +894,11 @@ function Shell() {
                     ? "bg-amber-400 text-slate-950 ring-amber-300"
                     : "bg-white/8 text-white/80 ring-white/10 hover:bg-white/15"
                 }`}
-                title="Дуу хоолойн удирдлага (Alt+V)"
-                aria-label="Дуу хоолойн удирдлага"
+                title={tx(
+                  "Дуу хоолойн удирдлага (Alt+V)",
+                  "Voice controls (Alt+V)",
+                )}
+                aria-label={tx("Дуу хоолойн удирдлага", "Voice controls")}
                 aria-pressed={voiceBarOpen}
               >
                 <Mic size={16} />
@@ -874,8 +908,11 @@ function Shell() {
                 type="button"
                 onClick={() => setQuickToolsOpen(true)}
                 className="hidden h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/80 ring-1 ring-white/10 transition hover:bg-white/15 sm:grid lg:h-9 lg:w-9"
-                title="Оюутны түргэн хэрэгсэл ба хүртээмж (Alt+K)"
-                aria-label="Оюутны түргэн хэрэгсэл"
+                title={tx(
+                  "Оюутны түргэн хэрэгсэл ба хүртээмж (Alt+K)",
+                  "Quick study tools & accessibility (Alt+K)",
+                )}
+                aria-label={tx("Оюутны түргэн хэрэгсэл", "Quick study tools")}
               >
                 <Zap size={16} />
               </button>
@@ -884,8 +921,8 @@ function Shell() {
                 type="button"
                 onClick={() => setShield(true)}
                 className="hidden h-11 w-11 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 md:grid lg:h-9 lg:w-9"
-                title="Фокус бамбай"
-                aria-label="Фокус бамбай"
+                title={tx("Фокус бамбай", "Focus Shield")}
+                aria-label={tx("Фокус бамбай", "Focus Shield")}
               >
                 <ShieldCheck size={16} />
               </button>
@@ -900,15 +937,15 @@ function Shell() {
                 }}
               >
                 <span className="text-sm">{room.emoji}</span>
-                <span className="hidden md:inline">{room.nameMn}</span>
+                <span className="hidden md:inline">{roomCopy.name}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAuthModalTab("account")}
                 className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/8 px-2 py-1.5 text-xs font-bold text-white/90 ring-1 ring-white/12 transition hover:bg-white/15 sm:min-h-[44px] sm:px-2.5 lg:min-h-0"
-                title="Профайл ба Бүртгэл"
-                aria-label="Нэвтрэх ба бүртгэл"
+                title={tx("Профайл ба Бүртгэл", "Profile & Account")}
+                aria-label={tx("Нэвтрэх ба бүртгэл", "Profile & sign in")}
               >
                 {!state.namespace.startsWith("account:") && simpleProfile ? (
                   <ProfileAvatarBadge avatar={simpleProfile.avatar} size="sm" />
@@ -922,11 +959,11 @@ function Shell() {
                       ? simpleProfile.name
                       : user
                         ? user.email?.split("@")[0]
-                        : "Нэвтрэх"}
+                        : tx("Нэвтрэх", "Sign in")}
                 </span>
               </button>
 
-              <div className="hidden items-center gap-1.5 xl:flex">
+              <div className="hidden items-center gap-1.5 lg:flex">
                 <LanguageSwitcher compact />
               </div>
 
@@ -950,7 +987,7 @@ function Shell() {
                 type="button"
                 className="grid h-10 w-10 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15 sm:h-11 sm:w-11 lg:h-9 lg:w-9"
                 aria-label={t("shell.settings")}
-                title="Бүх цэс ба тохиргоо"
+                title={tx("Бүх цэс ба тохиргоо", "All menus & settings")}
                 onClick={() => setDrawerOpen((v) => !v)}
               >
                 <Menu size={17} />
@@ -961,7 +998,7 @@ function Shell() {
           {/* Desktop Horizontal Navigation Row */}
           <div className="mx-auto hidden max-w-7xl items-center justify-between gap-2 px-6 pb-2.5 lg:flex">
             <nav
-              aria-label="Үндсэн навигаци"
+              aria-label={tx("Үндсэн навигаци", "Primary navigation")}
               className="flex flex-wrap items-center gap-1.5"
             >
               {PRIMARY_TABS.map((tab) => (
@@ -994,7 +1031,7 @@ function Shell() {
               ))}
             </nav>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 border-l border-white/10 pl-2">
               {SECONDARY_TABS.map((item) => {
                 const isActive = view === item.view;
                 return (
@@ -1002,10 +1039,11 @@ function Shell() {
                     key={item.view}
                     type="button"
                     onClick={() => go(item.view)}
+                    title={item.label}
                     className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11.5px] font-semibold transition ${
                       isActive
                         ? "text-white"
-                        : "text-white/50 hover:bg-white/8 hover:text-white/85"
+                        : "text-white/55 hover:bg-white/8 hover:text-white/85"
                     }`}
                     style={
                       isActive
@@ -1027,7 +1065,10 @@ function Shell() {
           {/* Tablet Horizontal Swipeable Quick-Nav Strip (640px..1023px; phones use clean bottom bar) */}
           <div
             role="toolbar"
-            aria-label="Гар утасны хурдан шилжилт"
+            aria-label={tx(
+              "Гар утасны хурдан шилжилт",
+              "Quick navigation strip",
+            )}
             className="v11-mobile-strip hidden items-center gap-1.5 overflow-x-auto px-3 pb-2 sm:flex lg:hidden"
           >
             {data.activeTimer?.running && (
@@ -1143,7 +1184,7 @@ function Shell() {
             <Fragment key={state.namespace}>
               {view === "overview" &&
                 (soundSubView ? (
-                  <ModuleBoundary name="Дууны систем">
+                  <ModuleBoundary name={tx("Дууны систем", "Sound System")}>
                     <SoundStudioView accent={accent} />
                   </ModuleBoundary>
                 ) : (
@@ -1209,8 +1250,8 @@ function Shell() {
             <span>{t("shell.footer1")}</span>
             <span>TOGTMOL {APP_VERSION_LABEL}</span>
             <span className="legal-links">
-              <a href="/privacy">Нууцлал</a>
-              <a href="/terms">Нөхцөл</a>
+              <a href="/privacy">{tx("Нууцлал", "Privacy")}</a>
+              <a href="/terms">{tx("Нөхцөл", "Terms")}</a>
             </span>
           </footer>
         </main>
@@ -1229,10 +1270,13 @@ function Shell() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-[18px] font-bold text-white">
-                  10 өрөө — орчноо сонго
+                  {tx("10 өрөө — орчноо сонго", "10 Rooms — Choose Your Space")}
                 </h2>
                 <p className="text-[12px] text-white/55">
-                  Өрөө солиход өнгө, арын одод/бороо ба санал болгох дуу таарна.
+                  {tx(
+                    "Өрөө солиход өнгө, арын одод/бороо ба санал болгох дуу таарна.",
+                    "Switching rooms adapts colors, ambient sky/rain, and matching soundscapes.",
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1244,13 +1288,13 @@ function Shell() {
                   }}
                   className="rounded-xl bg-white/8 px-3 py-2 text-[11.5px] font-bold text-white/80 ring-1 ring-white/12 transition hover:bg-white/15"
                 >
-                  Дэлгэрэнгүй тохиргоо →
+                  {tx("Дэлгэрэнгүй тохиргоо →", "Customize details →")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowRooms(false)}
                   className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/20"
-                  aria-label="Хаах"
+                  aria-label={t("common.close")}
                 >
                   <X size={17} />
                 </button>
@@ -1259,6 +1303,7 @@ function Shell() {
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {ROOMS.map((r) => {
                 const isCurrent = activeRoomId === r.id;
+                const rLoc = roomLocalized(r, language);
                 return (
                   <button
                     key={r.id}
@@ -1281,16 +1326,20 @@ function Shell() {
                       );
                       const p = PRESETS.find((x) => x.id === r.preset);
                       if (p) {
+                        const pLoc = presetLocalized(p, language);
                         engine.applyPreset(p.id);
                         pushToast({
-                          title: `${r.emoji} ${r.nameMn}`,
-                          desc: `Дуу: ${p.nameMn} 🎶`,
+                          title: `${r.emoji} ${rLoc.name}`,
+                          desc: tx(
+                            `Дуу: ${pLoc.name} 🎶`,
+                            `Sound: ${pLoc.name} 🎶`,
+                          ),
                           emoji: r.emoji,
                         });
                       } else {
                         pushToast({
-                          title: `${r.emoji} ${r.nameMn}`,
-                          desc: r.greeting,
+                          title: `${r.emoji} ${rLoc.name}`,
+                          desc: rLoc.greeting,
                           emoji: r.emoji,
                         });
                       }
@@ -1309,15 +1358,17 @@ function Shell() {
                     />
                     <div className="text-3xl">{r.emoji}</div>
                     <div className="mt-2 font-display text-[14px] font-bold text-white">
-                      {r.nameMn}
+                      {rLoc.name}
                     </div>
-                    <div className="text-[11px] text-white/60">{r.tagline}</div>
+                    <div className="text-[11px] text-white/60">
+                      {rLoc.tagline}
+                    </div>
                     {isCurrent && (
                       <span
                         className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                         style={{ background: `${r.accent}55` }}
                       >
-                        <Play size={10} /> Одоо
+                        <Play size={10} /> {tx("Одоо", "Active")}
                       </span>
                     )}
                   </button>

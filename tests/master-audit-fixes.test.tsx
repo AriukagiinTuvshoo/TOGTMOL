@@ -121,13 +121,15 @@ describe("Master audit regression fixes", () => {
 
   it("renders Mongolian heading in KnowledgeGraph instead of English Knowledge Map", () => {
     render(
-      <KnowledgeGraph
-        subjects={[]}
-        records={[]}
-        today="2026-11-28"
-        onSelectSubject={() => {}}
-        onReviewDeck={() => {}}
-      />,
+      <LanguageProvider>
+        <KnowledgeGraph
+          subjects={[]}
+          records={[]}
+          today="2026-11-28"
+          onSelectSubject={() => {}}
+          onReviewDeck={() => {}}
+        />
+      </LanguageProvider>,
     );
     expect(screen.getByText(/Мэдлэгийн зураг/i)).toBeInTheDocument();
     expect(screen.queryByText(/Knowledge Map/i)).not.toBeInTheDocument();

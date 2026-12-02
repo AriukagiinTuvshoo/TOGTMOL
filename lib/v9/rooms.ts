@@ -7,6 +7,7 @@ export interface Room {
   name: string;
   nameMn: string;
   tagline: string;
+  taglineEn?: string;
   emoji: string;
   accent: string;
   accentSoft: string;
@@ -22,7 +23,83 @@ export interface Room {
   grain: number;
   preset: string;
   tip: string;
+  tipEn?: string;
   greeting: string;
+  greetingEn?: string;
+}
+
+const ROOM_EN_COPY: Record<
+  RoomId,
+  { tagline: string; tip: string; greeting: string }
+> = {
+  night: {
+    tagline: "Calm midnight deep focus",
+    tip: "Late hours cut outside noise — a 50/10 Pomodoro shines here.",
+    greeting: "Night is for going deep. One subject, one clear goal.",
+  },
+  rainy: {
+    tagline: "Rain + coffee + warm pages",
+    tip: "Steady rain masks speech frequencies and boosts reading flow.",
+    greeting: "Rain on the window… grab your cup and let's begin.",
+  },
+  forest: {
+    tagline: "Green morning stillness",
+    tip: "Natural forest ambience lowers cortisol and supports recall.",
+    greeting: "Birds and rustling leaves — let your mind settle.",
+  },
+  space: {
+    tagline: "Quiet orbit among the stars",
+    tip: "Ambient space drones smooth out distractions for problem solving.",
+    greeting: "Out in deep space, it's just you and your next milestone.",
+  },
+  cabin: {
+    tagline: "Warm hearth in the mountains",
+    tip: "Crackling fire cues safety and steadies long reading sessions.",
+    greeting: "Snow outside, warmth within. Nothing can rush you here.",
+  },
+  library: {
+    tagline: "Quiet hall of scholarship",
+    tip: "Soft library hush creates gentle accountability for deep study.",
+    greeting: "Among a thousand quiet books, your own chapter takes shape.",
+  },
+  ocean: {
+    tagline: "Rhythm of the tide",
+    tip: "Ocean waves naturally pace your breathing and heart rate.",
+    greeting: "Waves arrive and recede. Let distractions pass the same way.",
+  },
+  sakura: {
+    tagline: "Light spring breeze",
+    tip: "Gentle lo-fi and breeze make repetitive flashcard review feel light.",
+    greeting: "Light as falling petals — let's take one small step today.",
+  },
+  cozy: {
+    tagline: "Warm purring companion",
+    tip: "A steady ~25Hz purr calms tension during exam prep.",
+    greeting: "Bondook is purring beside you. Keep your gentle momentum.",
+  },
+  minimal: {
+    tagline: "Zero clutter — pure clarity",
+    tip: "Zero visual noise — pick this room when you want pure concentration.",
+    greeting: "Clear screen, clear mind. Begin.",
+  },
+};
+
+export function roomLocalized(room: Room, lang: "mn" | "en" = "mn") {
+  if (lang !== "en") {
+    return {
+      name: room.nameMn,
+      tagline: room.tagline,
+      tip: room.tip,
+      greeting: room.greeting,
+    };
+  }
+  const en = ROOM_EN_COPY[room.id];
+  return {
+    name: room.name,
+    tagline: en?.tagline ?? room.tagline,
+    tip: en?.tip ?? room.tip,
+    greeting: en?.greeting ?? room.greeting,
+  };
 }
 
 export const ROOMS: Room[] = [

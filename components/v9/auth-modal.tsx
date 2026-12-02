@@ -17,6 +17,8 @@ import {
   Mail,
 } from "lucide-react";
 import { Modal, downloadJson } from "@/components/ui/common";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { useI18n } from "@/components/i18n/language-provider";
 import { useAccount } from "@/hooks/use-account";
 import { useStudy } from "@/hooks/use-study";
 import {
@@ -69,6 +71,7 @@ export function AuthModal({
     syncEnabled,
   } = useAccount();
   const { store, today, run } = useStudy();
+  const { language, tx, t } = useI18n();
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const [cloudBackupMsg, setCloudBackupMsg] = useState("");
 
@@ -171,12 +174,20 @@ export function AuthModal({
       setProfPass("");
       setAuthNotice(
         res.isNew
-          ? `${res.profile.avatar} "${res.profile.name}" профайл үүслээ! Таны бүх мэдээлэл тусдаа хадгалагдана ✨`
-          : `Тавтай морил, ${res.profile.avatar} ${res.profile.name}! ✨`,
+          ? tx(
+              `${res.profile.avatar} "${res.profile.name}" профайл үүслээ! Таны бүх мэдээлэл тусдаа хадгалагдана ✨`,
+              `${res.profile.avatar} Profile "${res.profile.name}" created! Your study space is saved separately ✨`,
+            )
+          : tx(
+              `Тавтай морил, ${res.profile.avatar} ${res.profile.name}! ✨`,
+              `Welcome back, ${res.profile.avatar} ${res.profile.name}! ✨`,
+            ),
       );
     } catch (err) {
       setLocalError(
-        err instanceof Error ? err.message : "Профайл нээхэд алдаа гарлаа.",
+        err instanceof Error
+          ? err.message
+          : tx("Профайл нээхэд алдаа гарлаа.", "Could not open profile."),
       );
     } finally {
       setProfBusy(false);
@@ -189,9 +200,15 @@ export function AuthModal({
     try {
       setActiveSimpleProfileId(null);
       await store.switchNamespace("guest", true);
-      setAuthNotice("Зочны горим руу шилжлээ 👋");
+      setAuthNotice(
+        tx("Зочны горим руу шилжлээ 👋", "Switched back to guest mode 👋"),
+      );
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : "Алдаа гарлаа.");
+      setLocalError(
+        err instanceof Error
+          ? err.message
+          : tx("Алдаа гарлаа.", "Something went wrong."),
+      );
     } finally {
       setProfBusy(false);
     }
@@ -205,7 +222,11 @@ export function AuthModal({
       await fn();
       if (doneNotice) setAuthNotice(doneNotice);
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : "Алдаа гарлаа.");
+      setLocalError(
+        e instanceof Error
+          ? e.message
+          : tx("Алдаа гарлаа.", "Something went wrong."),
+      );
     } finally {
       setAuthBusy(false);
     }
@@ -216,7 +237,10 @@ export function AuthModal({
     if (!cleanKey && !serverHasGemini) {
       setTestResult({
         ok: false,
-        message: "Эхлээд Google AI Studio API түлхүүрээ оруулна уу.",
+        message: tx(
+          "Эхлээд Google AI Studio API түлхүүрээ оруулна уу.",
+          "Please enter your Google AI Studio API key first.",
+        ),
       });
       return;
     }
@@ -249,14 +273,31 @@ export function AuthModal({
     setTestResult({
       ok: res.ok,
       message: res.ok
-        ? `Амжилттай холбогдлоо (${res.model}): "${res.reply}"`
-        : res.error || "Холбогдож чадсангүй.",
+        ? tx(
+            `Амжилттай холбогдлоо (${res.model}): "${res.reply}"`,
+            `Connected (${res.model}): "${res.reply}"`,
+          )
+        : res.error || tx("Холбогдож чадсангүй.", "Connection failed."),
     });
   };
 
   return (
-    <Modal title="Профайл · Бүртгэл · Тохиргоо" onClose={onClose}>
+    <Modal
+      title={tx(
+        "Профайл · Бүртгэл · Тохиргоо",
+        "Profile · Account · Preferences",
+      )}
+      onClose={onClose}
+    >
       <div className="space-y-4">
+        {/* Quick Language Bar right inside Profile/Preferences */}
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-3.5 py-2 ring-1 ring-white/10">
+          <span className="text-xs font-semibold text-white/75">
+            🌐 {t("lang.label")}
+          </span>
+          <LanguageSwitcher compact />
+        </div>
+
         {/* Top Segmented Tabs */}
         <div
           className="grid grid-cols-3 gap-1.5 rounded-2xl bg-black/25 p-1.5 ring-1 ring-white/10"
@@ -273,7 +314,7 @@ export function AuthModal({
                 : "text-white/75 hover:bg-white/10"
             }`}
           >
-            <Cloud size={14} /> Нэвтрэх
+            <Cloud size={14} /> {tx("Нэвтрэх", "Profile")}
           </button>
           <button
             type="button"
@@ -286,7 +327,7 @@ export function AuthModal({
                 : "text-white/75 hover:bg-white/10"
             }`}
           >
-            <Mic size={14} /> Хоолой
+            <Mic size={14} /> {tx("Хоолой", "Voice")}
           </button>
           <button
             type="button"
@@ -298,10 +339,13 @@ export function AuthModal({
                 ? "v9-tab-active bg-amber-400 text-slate-950"
                 : "text-white/60 hover:bg-white/10"
             }`}
-            aria-label="Google AI (Сонголтоор)"
-            title="Заавал биш — Тогтмол нь AI-гүйгээр бүрэн ажиллана"
+            aria-label={tx("Google AI (Сонголтоор)", "Google AI (Optional)")}
+            title={tx(
+              "Заавал биш — Тогтмол нь AI-гүйгээр бүрэн ажиллана",
+              "Optional — TOGTMOL works 100% offline without AI",
+            )}
           >
-            <Sparkles size={14} /> AI (Дараа)
+            <Sparkles size={14} /> {tx("AI (Дараа)", "AI (Optional)")}
           </button>
         </div>
 
@@ -325,7 +369,7 @@ export function AuthModal({
               </p>
             )}
 
-            {/* ── PRIMARY: SUPER-SIMPLE INSTANT PROFILE (NAME + PASSWORD + CUTE AVATAR) ── */}
+            {/* ── PRIMARY: SUPER-SIMPLE INSTANT PROFILE ── */}
             {activeProfile ? (
               <div className="space-y-3 rounded-3xl border border-pink-400/30 bg-gradient-to-br from-indigo-950/60 via-purple-950/40 to-pink-950/35 p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -340,7 +384,7 @@ export function AuthModal({
                           {activeProfile.name}
                         </span>
                         <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-bold text-emerald-300">
-                          ✓ Идэвхтэй
+                          {tx("✓ Идэвхтэй", "✓ Active")}
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-pink-200/90">
@@ -354,21 +398,21 @@ export function AuthModal({
                     onClick={() => void handleSimpleProfileLogout()}
                     className="min-h-[44px] rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold text-white/85 ring-1 ring-white/15 hover:bg-white/20 lg:min-h-[38px]"
                   >
-                    Гарах
+                    {tx("Гарах", "Sign out")}
                   </button>
                 </div>
 
                 {/* Quick Avatar Changer */}
                 <div>
                   <div className="mb-2 text-xs font-semibold text-white/75">
-                    Дүрсээ солих:
+                    {tx("Дүрсээ солих:", "Choose avatar:")}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {PROFILE_AVATARS.map((em) => (
                       <button
                         key={em}
                         type="button"
-                        aria-label={`Аватар ${em}`}
+                        aria-label={tx(`Аватар ${em}`, `Avatar ${em}`)}
                         onClick={() => {
                           updateActiveProfileMeta({ avatar: em });
                           triggerEmojiBurst([em, "✨", "💖"]);
@@ -392,11 +436,16 @@ export function AuthModal({
               >
                 <div>
                   <div className="text-xs font-extrabold text-indigo-200">
-                    ✨ Хялбар Профайл · Нэр ба нууц үгээр шууд орох
+                    {tx(
+                      "✨ Хялбар Профайл · Нэр ба нууц үгээр шууд орох",
+                      "✨ Instant Local Profile · Sign in with Name & Passcode",
+                    )}
                   </div>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
-                    И-мэйл баталгаажуулалт шаардахгүй — өөрийн нэр, нууц үгээ
-                    оруулаад шууд хувийн суралцах өрөөгөө үүсгээрэй!
+                    {tx(
+                      "И-мэйл баталгаажуулалт шаардахгүй — өөрийн нэр, нууц үгээ оруулаад шууд хувийн суралцах өрөөгөө үүсгээрэй!",
+                      "No email verification needed — pick a name and passcode to keep your own separate study space on this device.",
+                    )}
                   </p>
                 </div>
 
@@ -404,7 +453,10 @@ export function AuthModal({
                 {savedProfiles.length > 0 && (
                   <div className="space-y-1">
                     <span className="text-[10.5px] font-semibold text-slate-400">
-                      Хадгалсан профайлууд (дарж сонгоно уу):
+                      {tx(
+                        "Хадгалсан профайлууд (дарж сонгоно уу):",
+                        "Saved profiles (tap to select):",
+                      )}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {savedProfiles.map((p) => (
@@ -434,7 +486,7 @@ export function AuthModal({
                 {/* Cute Avatar Picker */}
                 <div>
                   <span className="mb-1 block text-[11px] font-semibold text-slate-300">
-                    Хөөрхөн дүрсээ сонгоорой:
+                    {tx("Хөөрхөн дүрсээ сонгоорой:", "Pick an avatar:")}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {PROFILE_AVATARS.map((em) => (
@@ -456,7 +508,7 @@ export function AuthModal({
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <label className="block text-xs font-semibold text-slate-200">
-                    Таны нэр
+                    {tx("Таны нэр", "Your name")}
                     <input
                       type="text"
                       required
@@ -464,12 +516,12 @@ export function AuthModal({
                       maxLength={40}
                       value={profName}
                       onChange={(e) => setProfName(e.target.value)}
-                      placeholder="Жишээ: Түвшөө"
+                      placeholder={tx("Жишээ: Түвшөө", "e.g. Alex")}
                       className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-base text-white ring-1 ring-white/15 sm:text-xs"
                     />
                   </label>
                   <label className="block text-xs font-semibold text-slate-200">
-                    Нууц үг (4+ тэмдэгт)
+                    {tx("Нууц үг (4+ тэмдэгт)", "Passcode (4+ chars)")}
                     <input
                       type="password"
                       required
@@ -483,13 +535,19 @@ export function AuthModal({
                 </div>
 
                 <label className="block text-xs font-semibold text-slate-200">
-                  Миний уриа үг (заавал биш)
+                  {tx(
+                    "Миний уриа үг (заавал биш)",
+                    "Personal motto (optional)",
+                  )}
                   <input
                     type="text"
                     maxLength={80}
                     value={profMotto}
                     onChange={(e) => setProfMotto(e.target.value)}
-                    placeholder="Өдөр бүр 1% илүү 🌱"
+                    placeholder={tx(
+                      "Өдөр бүр 1% илүү 🌱",
+                      "1% better every day 🌱",
+                    )}
                     className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-base text-white ring-1 ring-white/15 sm:text-xs"
                   />
                 </label>
@@ -501,7 +559,10 @@ export function AuthModal({
                     onChange={(e) => setAdoptGuest(e.target.checked)}
                   />
                   <span>
-                    Одоо байгаа хичээл, тэмдэглэлүүдээ энэ профайл руу авч орох
+                    {tx(
+                      "Одоо байгаа хичээл, тэмдэглэлүүдээ энэ профайл руу авч орох",
+                      "Bring current guest subjects & notes into this profile",
+                    )}
                   </span>
                 </label>
 
@@ -511,8 +572,11 @@ export function AuthModal({
                   className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 disabled:opacity-50"
                 >
                   {profBusy
-                    ? "Нээж байна..."
-                    : `🚀 ${profAvatar} Профайлаар шууд орох`}
+                    ? tx("Нээж байна...", "Opening...")
+                    : tx(
+                        `🚀 ${profAvatar} Профайлаар шууд орох`,
+                        `🚀 ${profAvatar} Enter with profile`,
+                      )}
                 </button>
               </form>
             )}
@@ -528,11 +592,14 @@ export function AuthModal({
                       onClick={() =>
                         void runAuth(
                           () => connect(true),
-                          "Локал түүхийг бүртгэлтэй нэгтгэлээ!",
+                          tx(
+                            "Локал түүхийг бүртгэлтэй нэгтгэлээ!",
+                            "Merged local study history with your cloud account!",
+                          ),
                         )
                       }
                     >
-                      Локал өгөгдөлтэй нэгтгэх
+                      {tx("Локал өгөгдөлтэй нэгтгэх", "Merge local data")}
                     </button>
                     <button
                       type="button"
@@ -541,11 +608,14 @@ export function AuthModal({
                       onClick={() =>
                         void runAuth(
                           () => connect(false),
-                          "Cloud бүртгэлийн өгөгдлийг ачааллаа.",
+                          tx(
+                            "Cloud бүртгэлийн өгөгдлийг ачааллаа.",
+                            "Loaded cloud account data.",
+                          ),
                         )
                       }
                     >
-                      Зөвхөн Cloud өгөгдөл нээх
+                      {tx("Зөвхөн Cloud өгөгдөл нээх", "Open cloud data only")}
                     </button>
                   </div>
                 ) : (
@@ -554,10 +624,17 @@ export function AuthModal({
                     className="button primary flex w-full items-center justify-center gap-2"
                     disabled={authBusy}
                     onClick={() =>
-                      void runAuth(sync, "Cloud синк амжилттай дууслаа!")
+                      void runAuth(
+                        sync,
+                        tx(
+                          "Cloud синк амжилттай дууслаа!",
+                          "Cloud sync complete!",
+                        ),
+                      )
                     }
                   >
-                    <RefreshCw size={15} /> Одоо Cloud Sync хийх
+                    <RefreshCw size={15} />{" "}
+                    {tx("Одоо Cloud Sync хийх", "Sync with Cloud now")}
                   </button>
                 )}
                 <button
@@ -565,16 +642,22 @@ export function AuthModal({
                   className="button flex w-full items-center justify-center gap-2"
                   disabled={authBusy}
                   onClick={() =>
-                    void runAuth(logout, "Бүртгэлээс амжилттай гарлаа.")
+                    void runAuth(
+                      logout,
+                      tx("Бүртгэлээс амжилттай гарлаа.", "Signed out."),
+                    )
                   }
                 >
-                  <LogOut size={15} /> Бүртгэлээс гарах
+                  <LogOut size={15} /> {tx("Бүртгэлээс гарах", "Sign out")}
                 </button>
               </div>
             ) : client ? (
               <details className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                 <summary className="cursor-pointer text-xs font-bold text-slate-300">
-                  ☁️ И-мэйл / Cloud Sync бүртгэлээр холбох (нэмэлт)
+                  {tx(
+                    "☁️ И-мэйл / Cloud Sync бүртгэлээр холбох (нэмэлт)",
+                    "☁️ Connect Email / Cloud Sync account (optional)",
+                  )}
                 </summary>
                 <div className="mt-3 space-y-3">
                   <div className="segmented">
@@ -583,14 +666,14 @@ export function AuthModal({
                       aria-pressed={authMode === "login"}
                       onClick={() => setAuthMode("login")}
                     >
-                      Нэвтрэх
+                      {tx("Нэвтрэх", "Sign in")}
                     </button>
                     <button
                       type="button"
                       aria-pressed={authMode === "signup"}
                       onClick={() => setAuthMode("signup")}
                     >
-                      Бүртгүүлэх
+                      {tx("Бүртгүүлэх", "Sign up")}
                     </button>
                     <button
                       type="button"
@@ -615,7 +698,10 @@ export function AuthModal({
                           });
                           if (error) throw new Error(error.message);
                           setAuthNotice(
-                            "И-мэйл рүү тань нэвтрэх линк илгээлээ. Шуудангаа шалгана уу!",
+                            tx(
+                              "И-мэйл рүү тань нэвтрэх линк илгээлээ. Шуудангаа шалгана уу!",
+                              "Magic link sent! Please check your email.",
+                            ),
                           );
                           return;
                         }
@@ -636,14 +722,17 @@ export function AuthModal({
                         setPassword("");
                         if (authMode === "signup" && !res.data.session) {
                           setAuthNotice(
-                            "Бүртгэл баталгаажуулах захидлаа шалгана уу.",
+                            tx(
+                              "Бүртгэл баталгаажуулах захидлаа шалгана уу.",
+                              "Please check your inbox to confirm your account.",
+                            ),
                           );
                         }
                       });
                     }}
                   >
                     <label>
-                      И-мэйл хаяг
+                      {tx("И-мэйл хаяг", "Email address")}
                       <input
                         type="email"
                         required
@@ -655,7 +744,7 @@ export function AuthModal({
                     </label>
                     {authMode !== "magic" && (
                       <label>
-                        Нууц үг
+                        {tx("Нууц үг", "Password")}
                         <input
                           type="password"
                           required
@@ -667,20 +756,23 @@ export function AuthModal({
                           }
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="8 ба түүнээс дээш тэмдэгт"
+                          placeholder={tx(
+                            "8 ба түүнээс дээш тэмдэгт",
+                            "8 or more characters",
+                          )}
                         />
                       </label>
                     )}
                     <button className="button primary full" disabled={authBusy}>
                       {authMode === "login"
-                        ? "Нэвтрэх"
+                        ? tx("Нэвтрэх", "Sign in")
                         : authMode === "signup"
-                          ? "Бүртгүүлэх"
-                          : "И-мэйл линк илгээх"}
+                          ? tx("Бүртгүүлэх", "Sign up")
+                          : tx("И-мэйл линк илгээх", "Send magic link")}
                     </button>
                   </form>
 
-                  <div className="auth-divider">эсвэл</div>
+                  <div className="auth-divider">{tx("эсвэл", "or")}</div>
                   <button
                     type="button"
                     className="button full flex items-center justify-center gap-2"
@@ -695,7 +787,8 @@ export function AuthModal({
                       })
                     }
                   >
-                    <Mail size={15} /> Google хаягаар үргэлжлүүлэх
+                    <Mail size={15} />{" "}
+                    {tx("Google хаягаар үргэлжлүүлэх", "Continue with Google")}
                   </button>
                 </div>
               </details>
@@ -704,12 +797,25 @@ export function AuthModal({
             {/* 1-Tap Google Drive / iCloud / Mobile File Backup & Restore */}
             <div className="rounded-2xl border border-indigo-400/25 bg-indigo-950/25 p-3.5 text-xs">
               <div className="mb-1.5 font-bold text-indigo-200">
-                ☁️ Google Drive / Утас хооронд 1-товчоор нөөцлөх
+                {tx(
+                  "☁️ Google Drive / Утас хооронд 1-товчоор нөөцлөх",
+                  "☁️ 1-Tap Backup to Google Drive / Files",
+                )}
               </div>
               <p className="mb-2.5 text-[11px] leading-relaxed text-slate-300">
-                Бүртгэл үүсгэлгүйгээр бүх хичээл, карт, тэмдэглэлээ{" "}
-                <b>Google Drive</b>, <b>iCloud Files</b> эсвэл утас руугаа
-                хадгалж, шинэ төхөөрөмж дээр сэргээнэ.
+                {language === "en" ? (
+                  <>
+                    Save all subjects, flashcards, and notes directly to{" "}
+                    <b>Google Drive</b>, <b>iCloud Files</b>, or your phone
+                    without creating an account.
+                  </>
+                ) : (
+                  <>
+                    Бүртгэл үүсгэлгүйгээр бүх хичээл, карт, тэмдэглэлээ{" "}
+                    <b>Google Drive</b>, <b>iCloud Files</b> эсвэл утас руугаа
+                    хадгалж, шинэ төхөөрөмж дээр сэргээнэ.
+                  </>
+                )}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
@@ -728,12 +834,21 @@ export function AuthModal({
                           navigator.canShare({ files: [file] })
                         ) {
                           await navigator.share({
-                            title: "TOGTMOL Study OS Нөөц",
-                            text: "Google Drive эсвэл Files руу хадгалаарай",
+                            title: tx(
+                              "TOGTMOL Study OS Нөөц",
+                              "TOGTMOL Study OS Backup",
+                            ),
+                            text: tx(
+                              "Google Drive эсвэл Files руу хадгалаарай",
+                              "Save to Google Drive or Files",
+                            ),
                             files: [file],
                           });
                           setCloudBackupMsg(
-                            "✓ Drive / Утас руу амжилттай хуваалцлаа!",
+                            tx(
+                              "✓ Drive / Утас руу амжилттай хуваалцлаа!",
+                              "✓ Shared to Drive / Files!",
+                            ),
                           );
                           return;
                         }
@@ -742,18 +857,24 @@ export function AuthModal({
                       /* fallback to direct file download */
                     }
                     downloadJson(exported, fileName);
-                    setCloudBackupMsg("✓ JSON нөөц файл татагдлаа!");
+                    setCloudBackupMsg(
+                      tx(
+                        "✓ JSON нөөц файл татагдлаа!",
+                        "✓ Backup JSON downloaded!",
+                      ),
+                    );
                   }}
                   className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-indigo-500/25 px-3 py-2 font-bold text-indigo-100 ring-1 ring-indigo-400/35 hover:bg-indigo-500/35"
                 >
-                  <Download size={14} /> Drive / Утас руу хадгалах
+                  <Download size={14} />{" "}
+                  {tx("Drive / Утас руу хадгалах", "Save to Drive / Device")}
                 </button>
                 <button
                   type="button"
                   onClick={() => restoreInputRef.current?.click()}
                   className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white/8 px-3 py-2 font-bold text-slate-100 ring-1 ring-white/15 hover:bg-white/15"
                 >
-                  <Upload size={14} /> Нөөцөөс сэргээх
+                  <Upload size={14} /> {tx("Нөөцөөс сэргээх", "Restore backup")}
                 </button>
               </div>
               <input
@@ -767,12 +888,21 @@ export function AuthModal({
                   const raw = await file.text();
                   const ok = await run(
                     () => store.importData(raw),
-                    "Нөөц файлыг амжилттай сэргээж нэгтгэлээ! 🎉",
+                    tx(
+                      "Нөөц файлыг амжилттай сэргээж нэгтгэлээ! 🎉",
+                      "Backup restored and merged! 🎉",
+                    ),
                   );
                   setCloudBackupMsg(
                     ok
-                      ? "✓ Нөөц файл амжилттай сэргээгдлээ!"
-                      : "✕ Файлын бүтэц буруу байна.",
+                      ? tx(
+                          "✓ Нөөц файл амжилттай сэргээгдлээ!",
+                          "✓ Backup restored!",
+                        )
+                      : tx(
+                          "✕ Файлын бүтэц буруу байна.",
+                          "✕ Invalid backup file.",
+                        ),
                   );
                   e.target.value = "";
                 }}
@@ -792,34 +922,43 @@ export function AuthModal({
             <div className="rounded-2xl bg-amber-400/10 p-3.5 text-xs leading-relaxed ring-1 ring-amber-400/30">
               <div className="flex items-center justify-between gap-2 font-bold text-amber-200">
                 <span className="flex items-center gap-1.5">
-                  <Sparkles size={14} /> Бондоок × Google AI Studio (Gemini)
+                  <Sparkles size={14} />{" "}
+                  {tx(
+                    "Бондоок × Google AI Studio (Gemini)",
+                    "Bondook × Google AI Studio (Gemini)",
+                  )}
                 </span>
                 {geminiCfg.enabled && (geminiCfg.apiKey || serverHasGemini) && (
                   <span className="flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] text-emerald-300">
-                    <CheckCircle2 size={11} /> Идэвхтэй
+                    <CheckCircle2 size={11} /> {tx("Идэвхтэй", "Active")}
                   </span>
                 )}
               </div>
               <p className="mt-1.5 opacity-85">
-                Google AI Studio холбосноор <b>Бондоок Чат</b>,{" "}
-                <b>AI Флашкарт үүсгэгч</b>, <b>AI Сорил (Quiz)</b> болон{" "}
-                <b>Ухаалаг Сурах Төлөвлөгөө</b> бүртгэл шаардахгүйгээр шууд
-                ажиллана!
+                {tx(
+                  "Сонголтоор Google AI Studio холбосноор Бондоок Чат, AI Флашкарт, AI Сорил болон Ухаалаг Төлөвлөгөө нээгдэнэ.",
+                  "Optionally connect Google AI Studio to unlock Bondook AI Chat, Flashcard & Quiz generation, and Smart Planning.",
+                )}
               </p>
             </div>
 
             {serverHasGemini && !keyDraft && (
               <div className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200 ring-1 ring-emerald-400/30">
-                ✓ Сервер дээр <code>GEMINI_API_KEY</code> тохируулагдсан байна.
-                Та өөрийн хувийн түлхүүрийг доор нэмж оруулах эсвэл шууд{" "}
-                <b>Холболт шалгах & Идэвхжүүлэх</b> дарж болно.
+                {tx(
+                  "✓ Сервер дээр GEMINI_API_KEY тохируулагдсан байна. Шууд холболт шалгаж идэвхжүүлж болно.",
+                  "✓ Server GEMINI_API_KEY detected. You can test & activate directly or enter your own key.",
+                )}
               </div>
             )}
 
             <label className="block space-y-1.5 text-xs font-semibold">
               <span className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <KeyRound size={13} /> Google AI Studio API Түлхүүр
+                  <KeyRound size={13} />{" "}
+                  {tx(
+                    "Google AI Studio API Түлхүүр",
+                    "Google AI Studio API Key",
+                  )}
                 </span>
                 <a
                   href="https://aistudio.google.com/apikey"
@@ -827,25 +966,33 @@ export function AuthModal({
                   rel="noreferrer"
                   className="flex items-center gap-1 text-[11px] text-amber-300 hover:underline"
                 >
-                  Үнэгүй түлхүүр авах <ExternalLink size={11} />
+                  {tx("Үнэгүй түлхүүр авах", "Get free API key")}{" "}
+                  <ExternalLink size={11} />
                 </a>
               </span>
               <input
                 type="password"
                 value={keyDraft}
                 onChange={(e) => setKeyDraft(e.target.value)}
-                placeholder="AIzaSy... эсвэл AQ.Ab8RN6..."
+                placeholder={tx(
+                  "AIzaSy... эсвэл AQ.Ab8RN6...",
+                  "AIzaSy... or AQ.Ab8RN6...",
+                )}
                 autoComplete="off"
                 className="w-full rounded-xl bg-black/35 px-3 py-2.5 font-mono text-xs ring-1 ring-white/15"
               />
               <small className="block text-[11px] font-normal opacity-65">
-                Түлхүүр зөвхөн таны энэ төхөөрөмжийн хөтөчид хадгалагдах ба Git
-                болон үүлэн серверт хэзээ ч илгээгдэхгүй.
+                {tx(
+                  "Түлхүүр зөвхөн таны энэ төхөөрөмжийн хөтөчид хадгалагдах ба үүлэн серверт хэзээ ч хуулагдахгүй.",
+                  "Stored strictly in this browser's localStorage and never synced to cloud storage.",
+                )}
               </small>
             </label>
 
             <label className="block space-y-1.5 text-xs font-semibold">
-              <span>Загвар (Gemini Model) сонгох</span>
+              <span>
+                {tx("Загвар (Gemini Model) сонгох", "Select Gemini Model")}
+              </span>
               <select
                 value={geminiCfg.model}
                 onChange={(e) =>
@@ -881,7 +1028,12 @@ export function AuthModal({
                 onClick={() => void handleSaveAndTestGemini()}
                 className="button primary flex-1"
               >
-                {testBusy ? "Шалгаж байна…" : "⚡ Хадгалаад Холболт Шалгах"}
+                {testBusy
+                  ? tx("Шалгаж байна…", "Testing…")
+                  : tx(
+                      "⚡ Хадгалаад Холболт Шалгах",
+                      "⚡ Save & Test Connection",
+                    )}
               </button>
               {(geminiCfg.apiKey || geminiCfg.enabled) && (
                 <button
@@ -891,40 +1043,18 @@ export function AuthModal({
                     setKeyDraft("");
                     setTestResult({
                       ok: true,
-                      message: "Төхөөрөмж дээрх Google AI түлхүүрийг устгалаа.",
+                      message: tx(
+                        "Төхөөрөмж дээрх Google AI түлхүүрийг устгалаа.",
+                        "Removed Google AI key from this device.",
+                      ),
                     });
                   }}
                   className="button flex items-center gap-1"
                 >
-                  <Trash2 size={14} /> Устгах
+                  <Trash2 size={14} /> {tx("Устгах", "Remove")}
                 </button>
               )}
             </div>
-
-            <details className="rounded-2xl bg-white/5 p-3 text-xs ring-1 ring-white/10">
-              <summary className="cursor-pointer font-bold">
-                📖 Google AI Studio хэрхэн холбох вэ? (Заавар)
-              </summary>
-              <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[11.5px] leading-relaxed opacity-85">
-                <li>
-                  <b>aistudio.google.com/apikey</b> холбоосоор Google хаягаараа
-                  нэвтэрнэ.
-                </li>
-                <li>
-                  Баруун дээд буланд байрлах <b>Create API key</b> товчийг дарж
-                  түлхүүр үүсгэнэ (<code>AIzaSy...</code> эсвэл Google Cloud
-                  Express <code>AQ...</code> түлхүүр).
-                </li>
-                <li>
-                  Дээрх нүдэнд түлхүүрээ хуулж тавиад{" "}
-                  <b>⚡ Хадгалаад Холболт Шалгах</b> дарна.
-                </li>
-                <li>
-                  Үүний дараа <b>Бондоок</b> цэс рүү орж хичээлээ асуух,
-                  зураг/тэмдэглэлээс карт ба сорил үүсгэх боломжтой!
-                </li>
-              </ol>
-            </details>
           </div>
         )}
 
@@ -933,18 +1063,25 @@ export function AuthModal({
           <div className="space-y-3.5">
             <div className="rounded-2xl bg-white/5 p-3.5 text-xs leading-relaxed ring-1 ring-white/10">
               <div className="font-bold">
-                🎙️ TOGTMOL Voice OS (Монгол · Англи · Япон)
+                {tx(
+                  "🎙️ TOGTMOL Voice OS (Монгол · Англи · Япон)",
+                  "🎙️ TOGTMOL Voice OS (Mongolian · English · Japanese)",
+                )}
               </div>
               <p className="mt-1 opacity-80">
-                Дээд мөрний <b>🎙️</b> товч эсвэл <code>Alt + V</code> дарж
-                хаанаас ч дуу хоолойгоор таймер удирдах, орчны дуу солих,
-                даалгавар/тэмдэглэл бичих боломжтой.
+                {tx(
+                  "Дээд мөрний 🎙️ товч эсвэл Alt + V дарж хаанаас ч дуу хоолойгоор таймер удирдах, орчны дуу солих, даалгавар/тэмдэглэл бичих боломжтой.",
+                  "Press 🎙️ in the header or Alt + V anywhere to control the timer, switch soundscapes, or dictate notes.",
+                )}
               </p>
             </div>
 
             <div className="space-y-2">
               <div className="text-xs font-bold">
-                🔊 Бондоокийн унших хоолойн өнгө (TTS Preset)
+                {tx(
+                  "🔊 Бондоокийн унших хоолойн өнгө (TTS Preset)",
+                  "🔊 Bondook Voice Tone (TTS Preset)",
+                )}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {TTS_PRESETS.map((p) => (
@@ -967,7 +1104,10 @@ export function AuthModal({
                   >
                     <div>{p.label}</div>
                     <div className="text-[10.5px] opacity-60">
-                      Хурд {p.rate}x · Өнгө {p.pitch}
+                      {tx(
+                        `Хурд ${p.rate}x · Өнгө ${p.pitch}`,
+                        `Rate ${p.rate}x · Pitch ${p.pitch}`,
+                      )}
                     </div>
                   </button>
                 ))}
@@ -976,13 +1116,19 @@ export function AuthModal({
                 type="button"
                 onClick={() =>
                   speakText(
-                    "Сайн уу? Би Бондоок байна. Өнөөдөр хоёулаа тайван, төвлөрөлтэй суралцъя!",
-                    { preset: ttsPreset },
+                    language === "en"
+                      ? "Hi! I'm Bondook. Let's have a calm, focused study session today!"
+                      : "Сайн уу? Би Бондоок байна. Өнөөдөр хоёулаа тайван, төвлөрөлтэй суралцъя!",
+                    {
+                      preset: ttsPreset,
+                      lang: language === "en" ? "en-US" : "mn-MN",
+                    },
                   )
                 }
                 className="button small flex items-center gap-1.5"
               >
-                <Volume2 size={14} /> Хоолой сонсож шалгах
+                <Volume2 size={14} />{" "}
+                {tx("Хоолой сонсож шалгах", "Preview voice")}
               </button>
             </div>
           </div>

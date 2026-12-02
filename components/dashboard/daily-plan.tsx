@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { actions } from "@/lib/persistence/actions";
 import { dateLabel } from "@/lib/calculations/dates";
 import { Empty, Progress, SectionTitle } from "@/components/ui/common";
@@ -9,6 +10,7 @@ import { TaskForm } from "./task-form";
 import { nextTask } from "@/lib/world/milestones";
 export function DailyPlan() {
   const { data, store, run, index, today, navigate } = useStudy(),
+    { language, tx } = useI18n(),
     [date, setDate] = useState(today),
     [adding, setAdding] = useState(false),
     [editing, setEditing] = useState<string | null>(null);
@@ -44,16 +46,22 @@ export function DailyPlan() {
   return (
     <section className="card">
       <SectionTitle
-        title="Миний төлөвлөгөө"
+        title={tx("Миний төлөвлөгөө", "My Daily Plan")}
         subtitle={
           tasks.length
-            ? `${completed}/${tasks.length} алхам биелсэн · ${tasks.reduce((n, t) => n + t.minutes, 0)} минут`
-            : "Өөртөө тохирсон жижиг алхам төлөвлө."
+            ? tx(
+                `${completed}/${tasks.length} алхам биелсэн · ${tasks.reduce((n, t) => n + t.minutes, 0)} минут`,
+                `${completed}/${tasks.length} steps done · ${tasks.reduce((n, t) => n + t.minutes, 0)} min`,
+              )
+            : tx(
+                "Өөртөө тохирсон жижиг алхам төлөвлө.",
+                "Plan one small step that fits your pace.",
+              )
         }
         action={
           <button
             className="icon-button bordered"
-            aria-label="Төлөвлөгөө нэмэх"
+            aria-label={tx("Төлөвлөгөө нэмэх", "Add study step")}
             onClick={() => setAdding(true)}
           >
             <Icon name="plus" />
@@ -61,9 +69,13 @@ export function DailyPlan() {
         }
       />
       <div className="plan-date">
-        <span>{dateLabel(date, today)}</span>
+        <span>
+          {language === "en" && date === today
+            ? "Today"
+            : dateLabel(date, today)}
+        </span>
         <input
-          aria-label="Төлөвлөгөөний өдөр"
+          aria-label={tx("Төлөвлөгөөний өдөр", "Plan date")}
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
@@ -72,7 +84,7 @@ export function DailyPlan() {
       {tasks.length > 0 && (
         <Progress
           value={(completed / tasks.length) * 100}
-          label="Төлөвлөгөөний биелэлт"
+          label={tx("Төлөвлөгөөний биелэлт", "Daily plan progress")}
         />
       )}
       <div className="task-list">
@@ -84,13 +96,14 @@ export function DailyPlan() {
             <input
               type="checkbox"
               checked={t.completed}
-              aria-label={`${t.title} биелсэн`}
+              aria-label={tx(`${t.title} биелсэн`, `Mark ${t.title} done`)}
               onChange={() => run(() => store.mutate(actions.toggleTask(t.id)))}
             />
             <div>
               <strong>{t.title}</strong>
               <span>
-                {index.subjects.get(t.subjectId)?.name} · {t.minutes}м
+                {index.subjects.get(t.subjectId)?.name} ·{" "}
+                {tx(`${t.minutes}м`, `${t.minutes}m`)}
                 {t.startTime ? ` · ${t.startTime}` : ""}
               </span>
             </div>
@@ -98,7 +111,7 @@ export function DailyPlan() {
               {!t.completed && (
                 <button
                   className="icon-button"
-                  aria-label={`${t.title} эхлүүлэх`}
+                  aria-label={tx(`${t.title} эхлүүлэх`, `Start ${t.title}`)}
                   onClick={() => startTask(t)}
                 >
                   <Icon name="play" size={17} />
@@ -106,18 +119,21 @@ export function DailyPlan() {
               )}
               <button
                 className="icon-button subtle"
-                aria-label={`${t.title} засах`}
+                aria-label={tx(`${t.title} засах`, `Edit ${t.title}`)}
                 onClick={() => setEditing(t.id)}
               >
                 <Icon name="edit" size={16} />
               </button>
               <button
                 className="icon-button subtle"
-                aria-label={`${t.title} устгах`}
+                aria-label={tx(`${t.title} устгах`, `Delete ${t.title}`)}
                 onClick={() =>
                   run(
                     () => store.mutate(actions.deleteTask(t.id)),
-                    "Төлөвлөгөөг хогийн сав руу шилжүүллээ.",
+                    tx(
+                      "Төлөвлөгөөг хогийн сав руу шилжүүллээ.",
+                      "Moved step to trash.",
+                    ),
                   )
                 }
               >
@@ -134,17 +150,20 @@ export function DailyPlan() {
         >
           <Icon name="play" size={17} />
           {data.activeTimer
-            ? "Ажиллаж буй цаг руу"
-            : "Дараагийн алхмаа эхлүүлэх"}
+            ? tx("Ажиллаж буй цаг руу", "Open active timer")
+            : tx("Дараагийн алхмаа эхлүүлэх", "Start next step")}
         </button>
       )}
       {!tasks.length && (
         <Empty
-          title="Энэ өдөр таны хэмнэлээр"
-          description="Нэг хичээл, нэг жижиг зорилго байхад хангалттай."
+          title={tx("Энэ өдөр таны хэмнэлээр", "Today moves at your rhythm")}
+          description={tx(
+            "Нэг хичээл, нэг жижиг зорилго байхад хангалттай.",
+            "One subject and one small step is plenty.",
+          )}
           action={
             <button className="button small" onClick={() => setAdding(true)}>
-              Алхам нэмэх
+              {tx("Алхам нэмэх", "Add step")}
             </button>
           }
         />

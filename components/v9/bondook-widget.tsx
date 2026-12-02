@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
-import { BONDOOK_QUOTES } from "@/lib/v9/focus";
+import { useI18n } from "@/components/i18n/language-provider";
+import { BONDOOK_QUOTES, getBondookQuotes } from "@/lib/v9/focus";
 import { triggerEmojiBurst } from "./emoji-burst";
 
 const HEARTS_KEY = "togtmol:bondook:hearts";
@@ -460,6 +461,7 @@ export function BondookCard({
   onMood?: (m: BondookMood) => void;
   onOpenChat?: () => void;
 }) {
+  const { language, tx } = useI18n();
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [careMsg, setCareMsg] = useState<string | null>(null);
   const hearts = useSyncExternalStore(
@@ -474,6 +476,8 @@ export function BondookCard({
     }, 12000);
     return () => clearInterval(t);
   }, []);
+
+  const quotes = getBondookQuotes(language);
 
   const giveCare = (
     nextMood: BondookMood,
@@ -511,10 +515,10 @@ export function BondookCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-display text-sm font-bold tracking-wide text-white">
-              БОНДООК
+              {tx("БОНДООК", "BONDOOK")}
             </span>
             <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
-              ● хамт байна
+              {tx("● хамт байна", "● here with you")}
             </span>
             {typeof level === "number" && (
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white/80">
@@ -523,13 +527,16 @@ export function BondookCard({
             )}
             <span
               className="rounded-full bg-pink-500/20 px-2.5 py-0.5 text-xs font-bold text-pink-200"
-              title="Бондоокийн дотносол"
+              title={tx("Бондоокийн дотносол", "Bondook friendship")}
             >
               💖 {hearts}
             </span>
           </div>
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/90">
-            {careMsg ?? message ?? BONDOOK_QUOTES[quoteIdx]}
+            {careMsg ??
+              message ??
+              quotes[quoteIdx % quotes.length] ??
+              BONDOOK_QUOTES[0]}
           </p>
           {!compact && (
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -538,46 +545,55 @@ export function BondookCard({
                 onClick={() =>
                   giveCare(
                     "love",
-                    "Хэ-хэ, толгой илэхээр ямар дулаахан гоё юм бэ~ 🥰🐾 Хамтдаа хичээе!",
+                    tx(
+                      "Хэ-хэ, толгой илэхээр ямар дулаахан гоё юм бэ~ 🥰🐾 Хамтдаа хичээе!",
+                      "Hehe, head pats feel so warm~ 🥰🐾 Let's study steadily together!",
+                    ),
                     ["💕", "🥰", "🐾", "✨"],
                   )
                 }
                 className="min-h-[38px] rounded-xl bg-pink-500/15 px-3 py-1.5 text-xs font-semibold text-pink-100 ring-1 ring-pink-400/25 transition hover:scale-105 hover:bg-pink-500/25 active:scale-95"
               >
-                👋 Илэх
+                {tx("👋 Илэх", "👋 Pet")}
               </button>
               <button
                 type="button"
                 onClick={() =>
                   giveCare(
                     "happy",
-                    "Ам-ам! 🍪 Халуун жигнэмэг хамгийн амттай нь! Эрч хүч дүүрлээ ✨",
+                    tx(
+                      "Ам-ам! 🍪 Халуун жигнэмэг хамгийн амттай нь! Эрч хүч дүүрлээ ✨",
+                      "Nom-nom! 🍪 Warm cookies are the best! Energy recharged ✨",
+                    ),
                     ["🍪", "😋", "💛", "✨"],
                   )
                 }
                 className="min-h-[38px] rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-100 ring-1 ring-amber-400/25 transition hover:scale-105 hover:bg-amber-500/25 active:scale-95"
               >
-                🍪 Жигнэмэг
+                {tx("🍪 Жигнэмэг", "🍪 Cookie")}
               </button>
               <button
                 type="button"
                 onClick={() =>
                   giveCare(
                     "party",
-                    "Ммм~ сүүтэй цай! 🧋🎉 Одоо хоёулаа ямар ч хичээлийг дийлнэ ээ!",
+                    tx(
+                      "Ммм~ сүүтэй цай! 🧋🎉 Одоо хоёулаа ямар ч хичээлийг дийлнэ ээ!",
+                      "Mmm~ warm milk tea! 🧋🎉 We can conquer any chapter now!",
+                    ),
                     ["🧋", "🌸", "🎉", "💜"],
                   )
                 }
                 className="min-h-[38px] rounded-xl bg-purple-500/15 px-3 py-1.5 text-xs font-semibold text-purple-100 ring-1 ring-purple-400/25 transition hover:scale-105 hover:bg-purple-500/25 active:scale-95"
               >
-                🧋 Цай өгөх
+                {tx("🧋 Цай өгөх", "🧋 Tea")}
               </button>
             </div>
           )}
           {lastReflection && (
             <div className="mt-2.5 rounded-2xl bg-white/[.05] px-3 py-2 ring-1 ring-white/10">
               <div className="text-xs font-bold uppercase tracking-wider text-white/55">
-                Сүүлчийн тэмдэглэл
+                {tx("Сүүлчийн тэмдэглэл", "Latest reflection")}
               </div>
               <p className="mt-0.5 text-xs text-white/85">{lastReflection}</p>
             </div>
@@ -590,7 +606,7 @@ export function BondookCard({
                     key={m}
                     type="button"
                     onClick={() => onMood?.(m)}
-                    title={`Бондоокийн төлөв: ${m}`}
+                    title={tx(`Бондоокийн төлөв: ${m}`, `Bondook mood: ${m}`)}
                     className={`min-h-[38px] min-w-[38px] rounded-xl px-2 py-1 text-base transition-all hover:scale-110 ${
                       mood === m
                         ? "bg-white/20 ring-1 ring-white/35"
@@ -607,7 +623,8 @@ export function BondookCard({
                   onClick={onOpenChat}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/8 px-3 py-1.5 text-xs font-bold text-white/85 ring-1 ring-white/12 transition hover:bg-white/15 hover:text-white"
                 >
-                  Бондооктой ярилцах <ArrowRight size={13} />
+                  {tx("Бондооктой ярилцах", "Chat with Bondook")}{" "}
+                  <ArrowRight size={13} />
                 </button>
               )}
             </div>

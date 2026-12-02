@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { SubjectSelect } from "@/components/ui/common";
 import { actions } from "@/lib/persistence/actions";
 import { uid } from "@/lib/constants";
@@ -48,6 +49,7 @@ function daysBetween(fromIso: string, toIso: string): number {
 
 export function ExamCountdown({ compact = false }: { compact?: boolean }) {
   const { data, store, today, run } = useStudy();
+  const { tx } = useI18n();
   const exams = useMemo(
     () => readExams(data.settings.extras.examCountdowns),
     [data.settings.extras.examCountdowns],
@@ -86,34 +88,48 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
       targetHours: Math.max(1, Math.min(500, Number(targetHours) || 20)),
       subjectId: subjectId || null,
     };
-    if (await saveExams([...exams, item], "Шалгалтын тоолол нэмэгдлээ! 🎯")) {
+    if (
+      await saveExams(
+        [...exams, item],
+        tx("Шалгалтын тоолол нэмэгдлээ! 🎯", "Exam countdown added! 🎯"),
+      )
+    ) {
       setTitle("");
       setAdding(false);
     }
   };
 
   const scheduleTodayBlock = async (exam: ExamItem, recommendedMin: number) => {
-    await run(async () => {
-      await store.mutate((d) => {
-        let next = d;
-        let subId =
-          exam.subjectId ||
-          next.subjects.find((s) => !s.deletedAt && !s.archived)?.id ||
-          "";
-        if (!subId) {
-          next = actions.addSubject("Шалгалтын бэлтгэл", "#818cf8")(next);
-          subId = next.subjects[0]?.id ?? "";
-        }
-        if (!subId) return next;
-        return actions.addTask({
-          subjectId: subId,
-          date: today,
-          minutes: Math.max(15, Math.min(180, recommendedMin)),
-          title: `🎯 ${exam.title} бэлтгэл`,
-          startTime: "18:00",
-        })(next);
-      });
-    }, "Өнөөдрийн хуваарьт цагийн блок нэмлээ! 📅");
+    await run(
+      async () => {
+        await store.mutate((d) => {
+          let next = d;
+          let subId =
+            exam.subjectId ||
+            next.subjects.find((s) => !s.deletedAt && !s.archived)?.id ||
+            "";
+          if (!subId) {
+            next = actions.addSubject(
+              tx("Шалгалтын бэлтгэл", "Exam Prep"),
+              "#818cf8",
+            )(next);
+            subId = next.subjects[0]?.id ?? "";
+          }
+          if (!subId) return next;
+          return actions.addTask({
+            subjectId: subId,
+            date: today,
+            minutes: Math.max(15, Math.min(180, recommendedMin)),
+            title: tx(`🎯 ${exam.title} бэлтгэл`, `🎯 ${exam.title} prep`),
+            startTime: "18:00",
+          })(next);
+        });
+      },
+      tx(
+        "Өнөөдрийн хуваарьт цагийн блок нэмлээ! 📅",
+        "Added study block to today's plan! 📅",
+      ),
+    );
   };
 
   return (
@@ -121,10 +137,13 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-            ⏳ Шалгалтын тоолол ба хэмнэл
+            {tx("⏳ Шалгалтын тоолол ба хэмнэл", "⏳ Exam Countdown & Pace")}
           </span>
           <h3 className="text-sm font-bold text-white">
-            Шалгалтын тоолол ба өдрийн норм
+            {tx(
+              "Шалгалтын тоолол ба өдрийн норм",
+              "Exam countdown & daily pace",
+            )}
           </h3>
         </div>
         <button
@@ -132,7 +151,7 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
           onClick={() => setAdding((v) => !v)}
           className="min-h-[44px] rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-white/10 lg:min-h-[38px]"
         >
-          {adding ? "Болих" : "+ Шалгалт нэмэх"}
+          {adding ? tx("Болих", "Cancel") : tx("+ Шалгалт нэмэх", "+ Add exam")}
         </button>
       </div>
 
@@ -147,7 +166,10 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Жишээ: JLPT N2, IELTS, Физикийн шалгалт"
+              placeholder={tx(
+                "Жишээ: JLPT N2, IELTS, Физикийн шалгалт",
+                "e.g. JLPT N2, IELTS, Physics Final",
+              )}
               className="min-h-[42px] rounded-xl border border-white/15 bg-slate-950/80 px-3 text-base text-white sm:text-xs"
             />
             <input
@@ -162,7 +184,7 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <SubjectSelect value={subjectId} onChange={setSubjectId} />
             <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-1.5 text-xs text-slate-300">
-              <span>Зорилтот цаг:</span>
+              <span>{tx("Зорилтот цаг:", "Target hours:")}</span>
               <input
                 type="number"
                 min={1}
@@ -171,7 +193,7 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
                 onChange={(e) => setTargetHours(e.target.value)}
                 className="w-16 rounded-lg bg-white/10 px-2 py-1 text-center text-white"
               />
-              <span>цаг</span>
+              <span>{tx("цаг", "hrs")}</span>
             </label>
           </div>
           <div className="flex justify-end">
@@ -179,7 +201,7 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
               type="submit"
               className="min-h-[40px] rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
             >
-              Хадгалах
+              {tx("Хадгалах", "Save")}
             </button>
           </div>
         </form>
@@ -187,8 +209,10 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
 
       {exams.length === 0 ? (
         <p className="text-xs text-slate-400">
-          Удахгүй өгөх шалгалтаа бүртгэвэл үлдсэн хоног болон өдөрт хичээллэх
-          зохистой минутыг автоматаар тооцоолно.
+          {tx(
+            "Удахгүй өгөх шалгалтаа бүртгэвэл үлдсэн хоног болон өдөрт хичээллэх зохистой минутыг автоматаар тооцоолно.",
+            "Add an upcoming exam to automatically track remaining days and your recommended daily minutes.",
+          )}
         </p>
       ) : (
         <div className="space-y-2.5">
@@ -223,8 +247,11 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
                       {exam.title}
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      📅 {exam.examDate} · Бэлтгэл {Math.round(studiedMin / 60)}
-                      /{exam.targetHours} цаг ({pct}%)
+                      📅 {exam.examDate} ·{" "}
+                      {tx(
+                        `Бэлтгэл ${Math.round(studiedMin / 60)}/${exam.targetHours} цаг (${pct}%)`,
+                        `Studied ${Math.round(studiedMin / 60)}/${exam.targetHours}h (${pct}%)`,
+                      )}
                     </div>
                   </div>
                   <span
@@ -234,7 +261,9 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
                         : "bg-amber-400/20 text-amber-200"
                     }`}
                   >
-                    {daysLeft === 0 ? "Өнөөдөр!" : `${daysLeft} хоног үлдлээ`}
+                    {daysLeft === 0
+                      ? tx("Өнөөдөр!", "Today!")
+                      : tx(`${daysLeft} хоног үлдлээ`, `${daysLeft}d left`)}
                   </span>
                 </div>
 
@@ -248,8 +277,14 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-indigo-200">
                     {remainingMin === 0
-                      ? "🎉 Зорилтот цагтаа хүрсэн байна!"
-                      : `📌 Өдөрт ~${dailyPaceMin} мин суухад амжина`}
+                      ? tx(
+                          "🎉 Зорилтот цагтаа хүрсэн байна!",
+                          "🎉 Target study hours reached!",
+                        )
+                      : tx(
+                          `📌 Өдөрт ~${dailyPaceMin} мин суухад амжина`,
+                          `📌 ~${dailyPaceMin} min/day keeps you on track`,
+                        )}
                   </span>
                   <div className="flex items-center gap-1.5">
                     {remainingMin > 0 && (
@@ -263,7 +298,7 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
                         }
                         className="min-h-[34px] rounded-lg bg-indigo-500/25 px-2.5 py-1 text-[11px] font-semibold text-indigo-100 hover:bg-indigo-500/35"
                       >
-                        + Өнөөдөр төлөвлөх
+                        {tx("+ Өнөөдөр төлөвлөх", "+ Plan today")}
                       </button>
                     )}
                     <button
@@ -271,10 +306,13 @@ export function ExamCountdown({ compact = false }: { compact?: boolean }) {
                       onClick={() =>
                         void saveExams(
                           exams.filter((x) => x.id !== exam.id),
-                          "Шалгалтыг хаслаа.",
+                          tx("Шалгалтыг хаслаа.", "Exam removed."),
                         )
                       }
-                      aria-label={`${exam.title} устгах`}
+                      aria-label={tx(
+                        `${exam.title} устгах`,
+                        `Remove ${exam.title}`,
+                      )}
                       className="min-h-[34px] rounded-lg px-2 py-1 text-[11px] text-slate-400 hover:bg-white/10 hover:text-rose-300"
                     >
                       ✕

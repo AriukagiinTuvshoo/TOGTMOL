@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { actions } from "@/lib/persistence/actions";
 import { goalDetails } from "@/lib/world/milestones";
 import type { DailyTask } from "@/types/study";
@@ -16,6 +17,7 @@ export function TaskForm({
   onClose: () => void;
 }) {
   const { data, store, run, navigate } = useStudy();
+  const { tx } = useI18n();
   const [initial] = useState(task);
   const [subject, setSubject] = useState(
     task?.subjectId ??
@@ -40,13 +42,20 @@ export function TaskForm({
   const milestones = goal ? goalDetails(goal).milestones : [];
   return (
     <Modal
-      title={task ? "Алхам засах" : "Жижиг алхам төлөвлөх"}
+      title={
+        task
+          ? tx("Алхам засах", "Edit step")
+          : tx("Жижиг алхам төлөвлөх", "Plan a small step")
+      }
       onClose={onClose}
     >
       {!data.subjects.some((s) => !s.deletedAt) ? (
         <Empty
-          title="Эхлээд хичээл нэмнэ үү"
-          description="Төлөвлөгөөг хичээлтэй холбоно."
+          title={tx("Эхлээд хичээл нэмнэ үү", "Add a subject first")}
+          description={tx(
+            "Төлөвлөгөөг хичээлтэй холбоно.",
+            "Each planned step connects to a subject.",
+          )}
           action={
             <button
               className="button primary"
@@ -55,7 +64,7 @@ export function TaskForm({
                 navigate("subjects");
               }}
             >
-              Хичээл нэмэх
+              {tx("Хичээл нэмэх", "Add subject")}
             </button>
           }
         />
@@ -84,7 +93,9 @@ export function TaskForm({
                           goalId: goalId || null,
                         }),
                   ),
-                initial ? "Алхам шинэчлэгдлээ." : "Төлөвлөгөө нэмэгдлээ.",
+                initial
+                  ? tx("Алхам шинэчлэгдлээ.", "Step updated.")
+                  : tx("Төлөвлөгөө нэмэгдлээ.", "Step added."),
               )
             )
               onClose();
@@ -93,7 +104,7 @@ export function TaskForm({
         >
           {!task && (
             <label>
-              Хичээл
+              {tx("Хичээл", "Subject")}
               <SubjectSelect
                 value={subject}
                 onChange={(id) => {
@@ -106,18 +117,21 @@ export function TaskForm({
             </label>
           )}
           <label>
-            Юу хийх вэ?
+            {tx("Юу хийх вэ?", "What will you work on?")}
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Жишээ: 10 шинэ үг давтах"
+              placeholder={tx(
+                "Жишээ: 10 шинэ үг давтах",
+                "e.g. Review 10 new words",
+              )}
               required
               maxLength={200}
             />
           </label>
           <div className="form-grid">
             <label>
-              Өдөр
+              {tx("Өдөр", "Date")}
               <input
                 type="date"
                 required
@@ -126,7 +140,7 @@ export function TaskForm({
               />
             </label>
             <label>
-              Минут
+              {tx("Минут", "Minutes")}
               <input
                 type="number"
                 min={1}
@@ -137,7 +151,7 @@ export function TaskForm({
               />
             </label>
             <label>
-              Эхлэх цаг (заавал биш)
+              {tx("Эхлэх цаг (заавал биш)", "Start time (optional)")}
               <input
                 type="time"
                 value={startTime}
@@ -147,7 +161,7 @@ export function TaskForm({
           </div>
           {!task && goals.length > 0 && (
             <label>
-              Зорилготой холбох
+              {tx("Зорилготой холбох", "Link to goal")}
               <select
                 value={goalId}
                 onChange={(e) => {
@@ -155,7 +169,9 @@ export function TaskForm({
                   setMilestone("");
                 }}
               >
-                <option value="">Бие даасан алхам</option>
+                <option value="">
+                  {tx("Бие даасан алхам", "Standalone step")}
+                </option>
                 {goals.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.title}
@@ -166,12 +182,14 @@ export function TaskForm({
           )}
           {milestones.length > 0 && (
             <label>
-              Үе шат
+              {tx("Үе шат", "Milestone")}
               <select
                 value={milestoneId}
                 onChange={(e) => setMilestone(e.target.value)}
               >
-                <option value="">Үе шат сонгохгүй</option>
+                <option value="">
+                  {tx("Үе шат сонгохгүй", "No milestone")}
+                </option>
                 {milestones.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.title}
@@ -181,7 +199,9 @@ export function TaskForm({
             </label>
           )}
           <button className="button primary" disabled={busy}>
-            {task ? "Алхам хадгалах" : "Төлөвлөх"}
+            {task
+              ? tx("Алхам хадгалах", "Save step")
+              : tx("Төлөвлөх", "Add to plan")}
           </button>
         </form>
       )}

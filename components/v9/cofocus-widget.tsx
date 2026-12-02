@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { useI18n } from "@/components/i18n/language-provider";
 import { engine, PRESETS } from "@/lib/v9/audio-engine";
 import { getSupabase } from "@/lib/supabase/client";
 import { uid } from "@/lib/constants";
@@ -87,9 +88,12 @@ function isReactionItem(value: unknown): value is ReactionItem {
 }
 
 export function CoFocusWidget() {
+  const { language, tx } = useI18n();
   const [joinedCode, setJoinedCode] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState("");
-  const [nickname, setNickname] = useState<string>("Оюутан");
+  const [nickname, setNickname] = useState<string>(() =>
+    language === "en" ? "Student" : "Оюутан",
+  );
   const [now, setNow] = useState(0);
   const [reactions, setReactions] = useState<ReactionItem[]>([]);
   const [breakNote, setBreakNote] = useState("");
@@ -210,7 +214,11 @@ export function CoFocusWidget() {
   };
 
   const sendSignal = (emoji: string, noteText?: string) => {
-    const item = createReactionItem(nickname.trim() || "Найз", emoji, noteText);
+    const item = createReactionItem(
+      nickname.trim() || tx("Найз", "Friend"),
+      emoji,
+      noteText,
+    );
     setReactions((prev) => [item, ...prev].slice(0, 8));
     bcRef.current?.postMessage(item);
     if (supaChannelRef.current) {
@@ -227,7 +235,10 @@ export function CoFocusWidget() {
     const url = `${window.location.origin}${window.location.pathname}?cofocus=${joinedCode}#/overview`;
     const shareData = {
       title: `TOGTMOL Co-Focus · ${joinedCode}`,
-      text: `Надтай хамт TOGTMOL Co-Focus өрөөнд (${joinedCode}) 25/5 хэмнэлээр хичээллэе! 📚`,
+      text: tx(
+        `Надтай хамт TOGTMOL Co-Focus өрөөнд (${joinedCode}) 25/5 хэмнэлээр хичээллэе! 📚`,
+        `Join my TOGTMOL Co-Focus room (${joinedCode}) for a 25/5 session! 📚`,
+      ),
       url,
     };
     try {
@@ -240,10 +251,12 @@ export function CoFocusWidget() {
     }
     try {
       await navigator.clipboard.writeText(url);
-      setShareToast("Урилгын линк хуулагдлаа! ✓");
+      setShareToast(tx("Урилгын линк хуулагдлаа! ✓", "Invite link copied! ✓"));
       window.setTimeout(() => setShareToast(""), 2400);
     } catch {
-      setShareToast(`Өрөөний код: ${joinedCode}`);
+      setShareToast(
+        tx(`Өрөөний код: ${joinedCode}`, `Room code: ${joinedCode}`),
+      );
     }
   };
 
@@ -252,10 +265,10 @@ export function CoFocusWidget() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-            👥 Co-Focus хамтын өрөө
+            {tx("👥 Co-Focus хамтын өрөө", "👥 Co-Focus Room")}
           </span>
           <h3 className="text-sm font-bold text-white">
-            Найзтайгаа зэрэг төвлөрөх
+            {tx("Найзтайгаа зэрэг төвлөрөх", "Focus together in sync")}
           </h3>
         </div>
         {joinedCode && (
@@ -268,15 +281,20 @@ export function CoFocusWidget() {
       {!joinedCode ? (
         <div className="space-y-2.5">
           <p className="text-xs leading-relaxed text-slate-400">
-            Өрөөний код үүсгээд найз руугаа линк явуулахад хоёр утас ижил 25/5
-            фокус цаг болон орчны дуугаар зэрэг хичээллэнэ.
+            {tx(
+              "Өрөөний код үүсгээд найз руугаа линк явуулахад хоёр утас ижил 25/5 фокус цаг болон орчны дуугаар зэрэг хичээллэнэ.",
+              "Create a room code and share the link so friends share the exact 25/5 focus clock and quiet emoji signals.",
+            )}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value)}
-              placeholder="Код оруулах (эсвэл хоосон үлдээх)"
+              placeholder={tx(
+                "Код оруулах (эсвэл хоосон үлдээх)",
+                "Enter code (or leave blank)",
+              )}
               maxLength={12}
               className="min-h-[42px] flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-base uppercase text-white placeholder:normal-case placeholder:text-slate-500 sm:text-xs"
             />
@@ -285,7 +303,9 @@ export function CoFocusWidget() {
               onClick={() => joinOrCreate()}
               className="min-h-[42px] shrink-0 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-400"
             >
-              {codeInput.trim() ? "Өрөөнд орох" : "✨ Шинэ өрөө нээх"}
+              {codeInput.trim()
+                ? tx("Өрөөнд орох", "Join room")
+                : tx("✨ Шинэ өрөө нээх", "✨ Start new room")}
             </button>
           </div>
         </div>
@@ -296,8 +316,11 @@ export function CoFocusWidget() {
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {cycle.phase === "focus"
-                  ? "🔥 Нийтийн төвлөрөл (25м)"
-                  : "☕ Завсарлага · Чөлөөт яриа (5м)"}
+                  ? tx("🔥 Нийтийн төвлөрөл (25м)", "🔥 Shared focus (25m)")
+                  : tx(
+                      "☕ Завсарлага · Чөлөөт яриа (5м)",
+                      "☕ Break · Quick chat (5m)",
+                    )}
               </div>
               <div className="font-mono text-2xl font-extrabold text-white">
                 {formatClockSec(cycle.remainingSec)}
@@ -311,23 +334,23 @@ export function CoFocusWidget() {
                   if (cafe) engine.applyPreset(cafe.id);
                 }}
                 className="min-h-[36px] rounded-xl border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200 hover:bg-white/10"
-                title="Хамтын орчны дуу асаах"
+                title={tx("Хамтын орчны дуу асаах", "Play shared ambience")}
               >
-                🌧️ Орчны дуу
+                {tx("🌧️ Орчны дуу", "🌧️ Ambience")}
               </button>
               <button
                 type="button"
                 onClick={() => void shareInvite()}
                 className="min-h-[36px] rounded-xl bg-indigo-500/25 px-3 py-1 text-xs font-semibold text-indigo-100 hover:bg-indigo-500/35"
               >
-                🔗 Урих
+                {tx("🔗 Урих", "🔗 Invite")}
               </button>
               <button
                 type="button"
                 onClick={leaveRoom}
                 className="min-h-[36px] rounded-xl border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:bg-white/10"
               >
-                Гарах
+                {tx("Гарах", "Leave")}
               </button>
             </div>
           </div>
@@ -340,7 +363,7 @@ export function CoFocusWidget() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <input
               type="text"
-              aria-label="Таны нэр"
+              aria-label={tx("Таны нэр", "Your nickname")}
               value={nickname}
               onChange={(e) => {
                 setNickname(e.target.value);
@@ -362,7 +385,7 @@ export function CoFocusWidget() {
                   key={em}
                   type="button"
                   onClick={() => sendSignal(em)}
-                  aria-label={`Дохио илгээх ${em}`}
+                  aria-label={tx(`Дохио илгээх ${em}`, `Send signal ${em}`)}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-base transition hover:bg-white/15 active:scale-95"
                 >
                   {em}
@@ -371,7 +394,7 @@ export function CoFocusWidget() {
             </div>
           </div>
 
-          {/* Break-only mini message box (distraction-free during focus!) */}
+          {/* Break-only mini message box */}
           {cycle.phase === "break" ? (
             <form
               onSubmit={(e) => {
@@ -386,7 +409,10 @@ export function CoFocusWidget() {
                 type="text"
                 value={breakNote}
                 onChange={(e) => setBreakNote(e.target.value)}
-                placeholder="Завсарлагын богино зурвас бичих..."
+                placeholder={tx(
+                  "Завсарлагын богино зурвас бичих...",
+                  "Write a short break note...",
+                )}
                 maxLength={100}
                 className="min-h-[38px] flex-1 rounded-xl border border-white/15 bg-black/30 px-3 text-base text-white sm:text-xs"
               />
@@ -394,13 +420,15 @@ export function CoFocusWidget() {
                 type="submit"
                 className="min-h-[38px] rounded-xl bg-emerald-500 px-3 text-xs font-bold text-slate-950"
               >
-                Илгээх
+                {tx("Илгээх", "Send")}
               </button>
             </form>
           ) : (
             <p className="text-[11px] text-slate-400">
-              🤫 Фокус үед анхаарал сарниулахгүйн тулд зөвхөн эможи дохио
-              ажиллана. Завсарлагаар зурвас нээгдэнэ.
+              {tx(
+                "🤫 Фокус үед анхаарал сарниулахгүйн тулд зөвхөн эможи дохио ажиллана. Завсарлагаар зурвас нээгдэнэ.",
+                "🤫 Quiet emoji signals only during focus. Short chat unlocks on break.",
+              )}
             </p>
           )}
 

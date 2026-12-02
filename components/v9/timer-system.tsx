@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useClock, useStoreState, useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { actions } from "@/lib/persistence/actions";
 import { elapsed } from "@/lib/calculations/timer";
 import { enableSound } from "@/lib/notifications";
@@ -39,26 +40,34 @@ import {
 } from "@/lib/persistence/timer-draft";
 import {
   fmtClock,
-  fmtMnDuration,
+  fmtDuration,
   focusScore,
   xpForSession,
 } from "@/lib/v9/focus";
-import { PRESETS, engine } from "@/lib/v9/audio-engine";
+import { PRESETS, engine, presetLocalized } from "@/lib/v9/audio-engine";
 import { useSoundEngine } from "./audio-mixer";
 import { BondookAvatar } from "./bondook-widget";
-import type { Room } from "@/lib/v9/rooms";
+import { roomLocalized, type Room } from "@/lib/v9/rooms";
 import type { TimerMode as CoreTimerMode, TimerPhase } from "@/types/study";
 
 export type V9TimerMode = "pomodoro" | "countdown" | "stopwatch" | "flowtime";
 
 const POMODORO_PRESETS = [
-  { label: "15/3", focus: 15, shortBreak: 3, longBreak: 10, desc: "🌱 Зөөлөн" },
+  {
+    label: "15/3",
+    focus: 15,
+    shortBreak: 3,
+    longBreak: 10,
+    desc: "🌱 Зөөлөн",
+    descEn: "🌱 Gentle",
+  },
   {
     label: "25/5",
     focus: 25,
     shortBreak: 5,
     longBreak: 15,
     desc: "🍅 Сонгодог",
+    descEn: "🍅 Classic",
   },
   {
     label: "40/8",
@@ -66,14 +75,23 @@ const POMODORO_PRESETS = [
     shortBreak: 8,
     longBreak: 18,
     desc: "🎯 Төвлөрөл",
+    descEn: "🎯 Focused",
   },
-  { label: "50/10", focus: 50, shortBreak: 10, longBreak: 20, desc: "🔥 Гүн" },
+  {
+    label: "50/10",
+    focus: 50,
+    shortBreak: 10,
+    longBreak: 20,
+    desc: "🔥 Гүн",
+    descEn: "🔥 Deep",
+  },
   {
     label: "90/20",
     focus: 90,
     shortBreak: 20,
     longBreak: 30,
     desc: "🚀 Урсгал",
+    descEn: "🚀 Flow",
   },
 ];
 
@@ -111,6 +129,8 @@ function RingClock({
   const C = 2 * Math.PI * R;
   const isBreak = phase !== "focus";
   const color = isBreak ? "#4ade80" : accent;
+
+  const { tx, language } = useI18n();
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
@@ -178,7 +198,7 @@ function RingClock({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <output
-          aria-label="Хугацаа"
+          aria-label={language === "en" ? "Timer" : "Хугацаа"}
           className="font-display font-bold tabular-nums leading-none text-white"
           style={{
             fontSize: Math.round(size * 0.2),
@@ -204,16 +224,16 @@ function RingClock({
             </span>
           )}
           {status === "review"
-            ? "ХАДГАЛАХ"
+            ? tx("ХАДГАЛАХ", "REVIEW")
             : isBreak
               ? phase === "longBreak"
-                ? "☕ УРТ АМРАЛТ"
-                : "☕ АМРАЛТ"
+                ? tx("☕ УРТ АМРАЛТ", "☕ LONG BREAK")
+                : tx("☕ АМРАЛТ", "☕ BREAK")
               : status === "running"
-                ? "ГҮН ФОКУС"
+                ? tx("ГҮН ФОКУС", "DEEP FOCUS")
                 : status === "paused"
-                  ? "ТҮР ЗОГССОН"
-                  : "БЭЛЭН"}
+                  ? tx("ТҮР ЗОГССОН", "PAUSED")
+                  : tx("БЭЛЭН", "READY")}
         </div>
       </div>
     </div>
@@ -243,11 +263,13 @@ export function TimerSystem({
   ) => void;
 }) {
   const { data, store, run, today, index } = useStudy();
+  const { language, tx } = useI18n();
   const { busy } = useStoreState();
   const t = data.activeTimer;
   const now = useClock(Boolean(t?.running));
   const soundState = useSoundEngine();
   const accent = room.accent;
+  const roomCopy = roomLocalized(room, language);
 
   const activeSubjects = useMemo(
     () => data.subjects.filter((s) => !s.deletedAt && !s.archived),
@@ -439,12 +461,17 @@ export function TimerSystem({
 
     // Create default "Чөлөөт" subject seamlessly in StudyStore
     const ok = await run(() =>
-      store.mutate(actions.addSubject("Чөлөөт", "#a78bfa")),
+      store.mutate(
+        actions.addSubject(
+          language === "en" ? "General Study" : "Чөлөөт",
+          "#a78bfa",
+        ),
+      ),
     );
     if (!ok) return null;
     const created = store.getSnapshot().data.subjects.find((s) => !s.deletedAt);
     return created ? { subjectId: created.id, taskId: null } : null;
-  }, [run, selectedSubjectId, selectedTaskId, store]);
+  }, [language, run, selectedSubjectId, selectedTaskId, store]);
 
   const startSession = useCallback(async () => {
     try {
@@ -563,13 +590,17 @@ export function TimerSystem({
     if (
       await run(
         () => store.mutate(actions.saveTimer(finalNote, completeTaskChoice)),
-        "Өнөөдөр бага байсан ч ахиц. Хичээлээ хадгаллаа.",
+        language === "en"
+          ? "Even a small step is progress. Session saved."
+          : "Өнөөдөр бага байсан ч ахиц. Хичээлээ хадгаллаа.",
       )
     ) {
       clearTimerDraft(store.getSnapshot().namespace, t.id);
       engine.chime("complete");
       setLastResult(
-        `+${xp} XP · Фокус ${score}/100 · ${fmtMnDuration(actualSec)}`,
+        language === "en"
+          ? `+${xp} XP · Focus ${score}/100 · ${fmtDuration(actualSec, "en")}`
+          : `+${xp} XP · Фокус ${score}/100 · ${fmtDuration(actualSec, "mn")}`,
       );
       setNote("");
       setFocusTopic("");
@@ -589,6 +620,7 @@ export function TimerSystem({
     focusMin,
     focusTopic,
     interruptions,
+    language,
     ms,
     note,
     onSessionComplete,
@@ -605,13 +637,19 @@ export function TimerSystem({
       setPhase("focus");
       return;
     }
-    if (window.confirm("Энэ timer-ийг хадгалахгүйгээр цуцлах уу?")) {
+    if (
+      window.confirm(
+        language === "en"
+          ? "Discard this timer without saving?"
+          : "Энэ timer-ийг хадгалахгүйгээр цуцлах уу?",
+      )
+    ) {
       await run(() => store.mutate(actions.discard()));
       clearTimerDraft(store.getSnapshot().namespace, t.id);
       setNote("");
       setInterruptions(0);
     }
-  }, [run, setNote, store, t]);
+  }, [language, run, setNote, store, t]);
 
   const skipPhase = useCallback(async () => {
     if (t) {
@@ -697,10 +735,10 @@ export function TimerSystem({
   }, [discardSession, expanded, skipPhase, toggleBrowserFullscreen]);
 
   const MODES: { id: V9TimerMode; label: string; icon: LucideIcon }[] = [
-    { id: "pomodoro", label: "Помодоро", icon: Clock },
-    { id: "countdown", label: "Тоолуур", icon: Hourglass },
-    { id: "stopwatch", label: "Секундомер", icon: Timer },
-    { id: "flowtime", label: "Урсгал", icon: InfinityIcon },
+    { id: "pomodoro", label: tx("Помодоро", "Pomodoro"), icon: Clock },
+    { id: "countdown", label: tx("Тоолуур", "Countdown"), icon: Hourglass },
+    { id: "stopwatch", label: tx("Секундомер", "Stopwatch"), icon: Timer },
+    { id: "flowtime", label: tx("Урсгал", "Flowtime"), icon: InfinityIcon },
   ];
 
   const dailyPct = Math.min(
@@ -729,16 +767,25 @@ export function TimerSystem({
             </div>
             <div className="min-w-0">
               <h3 className="font-display text-[15px] font-bold text-white">
-                Цагийн систем
+                {tx("Цагийн систем", "Focus Timer")}
               </h3>
               <p className="truncate text-[11px] text-white/55">
                 {v9Mode === "pomodoro"
-                  ? `${focusMin}-${shortBreakMin}-${longBreakMin} · ${todayCycles} цикл дууссан`
+                  ? tx(
+                      `${focusMin}-${shortBreakMin}-${longBreakMin} · ${todayCycles} цикл дууссан`,
+                      `${focusMin}-${shortBreakMin}-${longBreakMin} · ${todayCycles} cycles done`,
+                    )
                   : v9Mode === "flowtime"
-                    ? "Урсгал горим · 1/5 амралт тооцно"
+                    ? tx(
+                        "Урсгал горим · 1/5 амралт тооцно",
+                        "Flowtime · 1/5 break earned",
+                      )
                     : v9Mode === "countdown"
-                      ? `${countdownMin} мин тоолуур`
-                      : "Чөлөөт секундомер"}
+                      ? tx(
+                          `${countdownMin} мин тоолуур`,
+                          `${countdownMin} min countdown`,
+                        )
+                      : tx("Чөлөөт секундомер", "Open stopwatch")}
               </p>
             </div>
           </div>
@@ -747,8 +794,8 @@ export function TimerSystem({
               type="button"
               onClick={() => setShowSettings((v) => !v)}
               className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/70 ring-1 ring-white/10 transition hover:bg-white/15"
-              title="Цагийн тохиргоо"
-              aria-label="Цагийн тохиргоо"
+              title={tx("Цагийн тохиргоо", "Timer settings")}
+              aria-label={tx("Цагийн тохиргоо", "Timer settings")}
             >
               <SlidersHorizontal size={15} />
             </button>
@@ -760,8 +807,8 @@ export function TimerSystem({
                 background: `${accent}30`,
                 border: `1px solid ${accent}55`,
               }}
-              title="Бүтэн дэлгэцээр томруулах"
-              aria-label="Бүтэн дэлгэцээр томруулах"
+              title={tx("Бүтэн дэлгэцээр томруулах", "Expand fullscreen")}
+              aria-label={tx("Бүтэн дэлгэцээр томруулах", "Expand fullscreen")}
             >
               <Maximize2 size={15} />
             </button>
@@ -772,12 +819,17 @@ export function TimerSystem({
         {showSettings && (
           <div className="anim-pop mt-3 space-y-3 rounded-2xl bg-black/45 p-3.5 ring-1 ring-white/15">
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-white/60">
-              <span>⏱ Помодоро ба өөрийн цаг тохиргоо</span>
+              <span>
+                {tx(
+                  "⏱ Помодоро ба өөрийн цаг тохиргоо",
+                  "⏱ Pomodoro & Custom Rhythm",
+                )}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowSettings(false)}
                 className="text-white/50 hover:text-white"
-                aria-label="Тохиргоо хаах"
+                aria-label={tx("Тохиргоо хаах", "Close settings")}
               >
                 <X size={14} />
               </button>
@@ -816,7 +868,9 @@ export function TimerSystem({
                     }
                   >
                     <div className="text-[12.5px] font-bold">{p.label}</div>
-                    <div className="text-[9.5px] opacity-80">{p.desc}</div>
+                    <div className="text-[9.5px] opacity-80">
+                      {language === "en" ? p.descEn : p.desc}
+                    </div>
                   </button>
                 );
               })}
@@ -826,12 +880,15 @@ export function TimerSystem({
             <div className="space-y-2 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-white/85">
-                  🎯 Фокус минут:
+                  {tx("🎯 Фокус минут:", "🎯 Focus minutes:")}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    aria-label="Фокус 5 минутаар багасгах"
+                    aria-label={tx(
+                      "Фокус 5 минутаар багасгах",
+                      "Decrease focus by 5 minutes",
+                    )}
                     onClick={() =>
                       void run(() =>
                         store.mutate(
@@ -847,7 +904,10 @@ export function TimerSystem({
                   </button>
                   <input
                     type="number"
-                    aria-label="Фокус минут оруулах"
+                    aria-label={tx(
+                      "Фокус минут оруулах",
+                      "Enter focus minutes",
+                    )}
                     min={1}
                     max={240}
                     value={focusMin}
@@ -865,7 +925,10 @@ export function TimerSystem({
                   />
                   <button
                     type="button"
-                    aria-label="Фокус 5 минутаар нэмэх"
+                    aria-label={tx(
+                      "Фокус 5 минутаар нэмэх",
+                      "Increase focus by 5 minutes",
+                    )}
                     onClick={() =>
                       void run(() =>
                         store.mutate(
@@ -884,7 +947,10 @@ export function TimerSystem({
 
               <input
                 type="range"
-                aria-label="Фокус хугацаа гулсуур"
+                aria-label={tx(
+                  "Фокус хугацаа гулсуур",
+                  "Focus duration slider",
+                )}
                 min={5}
                 max={120}
                 step={5}
@@ -900,10 +966,13 @@ export function TimerSystem({
 
               <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                 <label className="flex items-center justify-between gap-1.5 rounded-xl bg-black/30 px-2.5 py-1.5 text-white/80">
-                  <span>☕ Амралт:</span>
+                  <span>{tx("☕ Амралт:", "☕ Short break:")}</span>
                   <input
                     type="number"
-                    aria-label="Богино амралтын минут"
+                    aria-label={tx(
+                      "Богино амралтын минут",
+                      "Short break minutes",
+                    )}
                     min={1}
                     max={90}
                     value={shortBreakMin}
@@ -921,10 +990,10 @@ export function TimerSystem({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-1.5 rounded-xl bg-black/30 px-2.5 py-1.5 text-white/80">
-                  <span>🌿 Урт амралт:</span>
+                  <span>{tx("🌿 Урт амралт:", "🌿 Long break:")}</span>
                   <input
                     type="number"
-                    aria-label="Урт амралтын минут"
+                    aria-label={tx("Урт амралтын минут", "Long break minutes")}
                     min={5}
                     max={90}
                     value={longBreakMin}
@@ -980,13 +1049,13 @@ export function TimerSystem({
           ))}
         </div>
 
-        {/* Pomodoro Quick Custom Time Bar (visible right on the card when idle!) */}
+        {/* Pomodoro Quick Custom Time Bar */}
         {v9Mode === "pomodoro" && !t && (
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/10">
             <div className="flex items-center gap-1.5 text-xs text-white/80">
               <button
                 type="button"
-                aria-label="5 минут хасах"
+                aria-label={tx("5 минут хасах", "Subtract 5 minutes")}
                 onClick={() =>
                   void store.mutate(
                     actions.settings({
@@ -1000,11 +1069,14 @@ export function TimerSystem({
                 <Minus size={15} />
               </button>
               <span className="px-1 font-display text-xs font-bold text-white">
-                ⏱ {focusMin}м фокус · {shortBreakMin}м амралт
+                {tx(
+                  `⏱ ${focusMin}м фокус · ${shortBreakMin}м амралт`,
+                  `⏱ ${focusMin}m focus · ${shortBreakMin}m break`,
+                )}
               </span>
               <button
                 type="button"
-                aria-label="5 минут нэмэх"
+                aria-label={tx("5 минут нэмэх", "Add 5 minutes")}
                 onClick={() =>
                   void store.mutate(
                     actions.settings({
@@ -1023,7 +1095,9 @@ export function TimerSystem({
               onClick={() => setShowSettings((v) => !v)}
               className="rounded-xl bg-indigo-500/20 px-2.5 py-1 text-[11px] font-bold text-indigo-100 ring-1 ring-indigo-400/35 transition hover:bg-indigo-500/30"
             >
-              {showSettings ? "✓ Болсон" : "⚙️ Цаг өөрчлөх"}
+              {showSettings
+                ? tx("✓ Болсон", "✓ Done")
+                : tx("⚙️ Цаг өөрчлөх", "⚙️ Customize")}
             </button>
           </div>
         )}
@@ -1042,7 +1116,7 @@ export function TimerSystem({
               <label className="flex items-center gap-1.5 text-xs text-white/80">
                 <input
                   type="number"
-                  aria-label="Тоолуурын минут"
+                  aria-label={tx("Тоолуурын минут", "Countdown minutes")}
                   min={1}
                   max={240}
                   value={countdownMin}
@@ -1053,7 +1127,7 @@ export function TimerSystem({
                   }
                   className="w-16 rounded-xl bg-black/40 px-2 py-1 text-center font-display text-sm font-bold text-white ring-1 ring-white/15"
                 />
-                <span>мин</span>
+                <span>{tx("мин", "min")}</span>
               </label>
               <button
                 type="button"
@@ -1075,7 +1149,7 @@ export function TimerSystem({
                       : "bg-white/8 text-white/70 hover:bg-white/15"
                   }`}
                 >
-                  {m}м
+                  {tx(`${m}м`, `${m}m`)}
                 </button>
               ))}
             </div>
@@ -1086,7 +1160,10 @@ export function TimerSystem({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          title="Дарж бүтэн дэлгэцээр томруулах"
+          title={tx(
+            "Дарж бүтэн дэлгэцээр томруулах",
+            "Click to open fullscreen focus",
+          )}
           className="mx-auto mt-4 block cursor-zoom-in transition-transform hover:scale-[1.02] active:scale-[.99]"
         >
           <div className="relative mx-auto h-[220px] w-[220px]">
@@ -1100,11 +1177,12 @@ export function TimerSystem({
             />
           </div>
           <div className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold text-white/40">
-            <ArrowUpRight size={12} /> Дарж бүтэн дэлгэцээр томруулах
+            <ArrowUpRight size={12} />{" "}
+            {tx("Дарж бүтэн дэлгэцээр томруулах", "Click to expand fullscreen")}
           </div>
         </button>
 
-        {/* Focus Task Input ("Юун дээр ажиллах вэ?") */}
+        {/* Focus Task Input */}
         {status !== "review" && (
           <div className="mt-3">
             <div className="flex items-center gap-2 rounded-2xl bg-black/35 px-3.5 py-2.5 ring-1 ring-white/10 focus-within:ring-white/25">
@@ -1121,7 +1199,10 @@ export function TimerSystem({
                     void addQuickTaskFromInput();
                   }
                 }}
-                placeholder="Юун дээр ажиллах вэ?"
+                placeholder={tx(
+                  "Юун дээр ажиллах вэ?",
+                  "What are you working on?",
+                )}
                 className="w-full bg-transparent text-[12.5px] font-medium text-white outline-none placeholder:text-white/40"
               />
             </div>
@@ -1178,7 +1259,7 @@ export function TimerSystem({
                     : "bg-white/5 text-white/55 ring-white/10 hover:bg-white/10"
                 }`}
               >
-                Чөлөөт
+                {tx("Чөлөөт", "General")}
               </button>
               {activeSubjects.map((s) => (
                 <button
@@ -1209,11 +1290,11 @@ export function TimerSystem({
               htmlFor="v9-timer-note"
               className="block text-[11px] font-bold text-white/70"
             >
-              Юу сурсан бэ?
+              {tx("Юу сурсан бэ?", "What did you learn?")}
             </label>
             <textarea
               id="v9-timer-note"
-              aria-label="Юу сурсан бэ?"
+              aria-label={tx("Юу сурсан бэ?", "What did you learn?")}
               rows={2}
               value={note}
               onChange={(e) => {
@@ -1225,7 +1306,10 @@ export function TimerSystem({
                   store.reportError(err);
                 }
               }}
-              placeholder="Хийсэн зүйлээ товч тэмдэглээд хадгалаарай…"
+              placeholder={tx(
+                "Хийсэн зүйлээ товч тэмдэглээд хадгалаарай…",
+                "Jot a short takeaway before saving…",
+              )}
               className="w-full resize-none rounded-xl bg-white/5 px-3 py-2 text-[12px] text-white ring-1 ring-white/10 outline-none placeholder:text-white/35 focus:ring-white/30"
             />
             {t.taskId && (
@@ -1235,7 +1319,10 @@ export function TimerSystem({
                   checked={completeTaskChoice}
                   onChange={(e) => setCompleteTaskChoice(e.target.checked)}
                 />
-                Хадгалаад төлөвлөгөөг биелсэнд тооцох
+                {tx(
+                  "Хадгалаад төлөвлөгөөг биелсэнд тооцох",
+                  "Mark linked task as completed",
+                )}
               </label>
             )}
           </div>
@@ -1261,7 +1348,7 @@ export function TimerSystem({
                 boxShadow: `0 10px 34px ${accent}55`,
               }}
             >
-              <Play size={17} fill="currentColor" /> Эхлэх
+              <Play size={17} fill="currentColor" /> {tx("Эхлэх", "Start")}
             </button>
           ) : t.status === "review" ? (
             <>
@@ -1277,8 +1364,8 @@ export function TimerSystem({
               >
                 <CheckCircle2 size={16} />
                 {t.phase === "focus"
-                  ? "Үр дүнгээ хадгалах"
-                  : "Амралтыг дуусгах"}
+                  ? tx("Үр дүнгээ хадгалах", "Save session")
+                  : tx("Амралтыг дуусгах", "Finish break")}
               </button>
               <button
                 type="button"
@@ -1286,7 +1373,7 @@ export function TimerSystem({
                 onClick={() => void discardSession()}
                 className="rounded-2xl bg-white/8 px-4 py-3 text-[13px] font-bold text-white/70 ring-1 ring-white/12 transition hover:bg-white/15"
               >
-                Цуцлах
+                {tx("Цуцлах", "Cancel")}
               </button>
             </>
           ) : (
@@ -1300,11 +1387,11 @@ export function TimerSystem({
               >
                 {t.running ? (
                   <>
-                    <Pause size={16} /> Түр зогс
+                    <Pause size={16} /> {tx("Түр зогс", "Pause")}
                   </>
                 ) : (
                   <>
-                    <Play size={16} /> Үргэлжлүүл
+                    <Play size={16} /> {tx("Үргэлжлүүл", "Resume")}
                   </>
                 )}
               </button>
@@ -1315,15 +1402,15 @@ export function TimerSystem({
                 onClick={() => void finishSession()}
                 className="flex items-center gap-2 rounded-2xl bg-emerald-400/20 px-5 py-3 text-[13px] font-bold text-emerald-200 ring-1 ring-emerald-400/40 transition hover:scale-105"
               >
-                <Square size={15} /> Дуусгах
+                <Square size={15} /> {tx("Дуусгах", "Finish")}
               </button>
               <button
                 type="button"
-                aria-label="Цуцлах"
+                aria-label={tx("Цуцлах", "Cancel")}
                 disabled={busy}
                 onClick={() => void discardSession()}
                 className="grid h-[44px] w-[44px] place-items-center rounded-2xl bg-white/8 text-white/65 ring-1 ring-white/10 transition hover:bg-white/15"
-                title="Цуцлах"
+                title={tx("Цуцлах", "Cancel")}
               >
                 <RotateCcw size={16} />
               </button>
@@ -1357,7 +1444,7 @@ export function TimerSystem({
                 }
                 className="rounded-xl bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white/70 ring-1 ring-white/10 transition hover:bg-white/12"
               >
-                −5 мин
+                {tx("−5 мин", "−5 min")}
               </button>
             )}
             <button
@@ -1365,7 +1452,11 @@ export function TimerSystem({
               onClick={() => setInterruptions((i) => i + 1)}
               className="flex items-center gap-1.5 rounded-xl bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white/60 ring-1 ring-white/10 transition hover:bg-white/10"
             >
-              <Waves size={13} /> Сатаарал: {interruptions}
+              <Waves size={13} />{" "}
+              {tx(
+                `Сатаарал: ${interruptions}`,
+                `Distractions: ${interruptions}`,
+              )}
             </button>
             {t.targetMs !== null && (
               <button
@@ -1390,13 +1481,13 @@ export function TimerSystem({
                 }
                 className="rounded-xl bg-indigo-500/20 px-2.5 py-1.5 text-[11px] font-bold text-indigo-200 ring-1 ring-indigo-400/30 transition hover:bg-indigo-500/30"
               >
-                +5 мин сунгах
+                {tx("+5 мин сунгах", "+5 min")}
               </button>
             )}
           </div>
         )}
 
-        {/* Bottom Daily Goal Progress Strip (exact match to image-1.png) */}
+        {/* Bottom Daily Goal Progress Strip */}
         <div className="mt-4 flex items-center gap-2.5 pt-1 text-[11px] text-white/45">
           <Target size={13} className="shrink-0 text-white/40" />
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/8">
@@ -1409,18 +1500,19 @@ export function TimerSystem({
             />
           </div>
           <span className="shrink-0 font-semibold tabular-nums text-white/55">
-            {fmtMnDuration(todaySeconds)} / {dailyGoalMinutes}м
+            {fmtDuration(todaySeconds, language)} /{" "}
+            {tx(`${dailyGoalMinutes}м`, `${dailyGoalMinutes}m`)}
           </span>
         </div>
       </div>
 
-      {/* ══════ FULLSCREEN FOCUS OVERLAY (Exact Match to image-2.png) ══════ */}
+      {/* ══════ FULLSCREEN FOCUS OVERLAY ══════ */}
       {expanded && (
         <div
           className="fixed inset-0 z-[75] flex flex-col justify-between overflow-y-auto select-none"
           role="dialog"
           aria-modal="true"
-          aria-label="Бүтэн дэлгэцийн фокус цаг"
+          aria-label={tx("Бүтэн дэлгэцийн фокус цаг", "Fullscreen focus timer")}
           style={{
             background: `linear-gradient(165deg, ${room.bg[0]}f5, ${room.bg[1]}fa 55%, ${room.bg[2]}f5)`,
             backdropFilter: "blur(28px)",
@@ -1444,7 +1536,7 @@ export function TimerSystem({
             {/* Top-Left: Room + Cycle Pill */}
             <div className="flex items-center gap-2 rounded-2xl bg-white/[.07] px-3.5 py-2 text-[12.5px] font-bold text-white ring-1 ring-white/12 backdrop-blur-md">
               <span>{room.emoji}</span>
-              <span>{room.nameMn}</span>
+              <span>{roomCopy.name}</span>
               <span className="rounded-lg bg-white/10 px-1.5 py-0.5 text-[11px] text-white/70">
                 #{todayCycles + 1}
               </span>
@@ -1464,9 +1556,9 @@ export function TimerSystem({
               <div className="inline-flex items-center gap-1 rounded-2xl bg-white/[.07] p-1 ring-1 ring-white/12 backdrop-blur-md">
                 {(
                   [
-                    ["focus", "Фокус"],
-                    ["shortBreak", "Богино амралт"],
-                    ["longBreak", "Урт амралт"],
+                    ["focus", tx("Фокус", "Focus")],
+                    ["shortBreak", tx("Богино амралт", "Short break")],
+                    ["longBreak", tx("Урт амралт", "Long break")],
                   ] as [TimerPhase, string][]
                 ).map(([p, label]) => {
                   const active = activePhase === p;
@@ -1505,7 +1597,10 @@ export function TimerSystem({
                   type="text"
                   value={focusTopic}
                   onChange={(e) => setFocusTopic(e.target.value)}
-                  placeholder="Юун дээр ажиллах вэ?"
+                  placeholder={tx(
+                    "Юун дээр ажиллах вэ?",
+                    "What are you working on?",
+                  )}
                   className="w-full bg-transparent text-center text-[12px] font-medium text-white/90 outline-none placeholder:text-white/35"
                 />
               </div>
@@ -1520,8 +1615,8 @@ export function TimerSystem({
                   setShowNotesDrawer(false);
                 }}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.07] text-white/75 ring-1 ring-white/12 transition hover:bg-white/15"
-                title="Гарын товчлол"
-                aria-label="Гарын товчлол"
+                title={tx("Гарын товчлол", "Keyboard shortcuts")}
+                aria-label={tx("Гарын товчлол", "Keyboard shortcuts")}
               >
                 <Keyboard size={16} />
               </button>
@@ -1529,8 +1624,8 @@ export function TimerSystem({
                 type="button"
                 onClick={() => engine.setMuted(!soundState.muted)}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.07] text-white/75 ring-1 ring-white/12 transition hover:bg-white/15"
-                title="Дуу нээх/хаах (M)"
-                aria-label="Дуу нээх эсвэл хаах"
+                title={tx("Дуу нээх/хаах (M)", "Mute / unmute (M)")}
+                aria-label={tx("Дуу нээх эсвэл хаах", "Mute or unmute sound")}
               >
                 {soundState.muted ? (
                   <VolumeX size={16} />
@@ -1545,8 +1640,8 @@ export function TimerSystem({
                   setShowShortcuts(false);
                 }}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.07] text-white/75 ring-1 ring-white/12 transition hover:bg-white/15"
-                title="Тэмдэглэл"
-                aria-label="Сессийн тэмдэглэл"
+                title={tx("Тэмдэглэл", "Session note")}
+                aria-label={tx("Сессийн тэмдэглэл", "Session note")}
               >
                 <NotebookPen size={16} />
               </button>
@@ -1554,8 +1649,8 @@ export function TimerSystem({
                 type="button"
                 onClick={() => setShowSettings((v) => !v)}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.07] text-white/75 ring-1 ring-white/12 transition hover:bg-white/15"
-                title="Хэмнэл тохируулах"
-                aria-label="Хэмнэл тохируулах"
+                title={tx("Хэмнэл тохируулах", "Adjust rhythm")}
+                aria-label={tx("Хэмнэл тохируулах", "Adjust rhythm")}
               >
                 <SlidersHorizontal size={16} />
               </button>
@@ -1563,8 +1658,8 @@ export function TimerSystem({
                 type="button"
                 onClick={() => void toggleBrowserFullscreen()}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.07] text-white/75 ring-1 ring-white/12 transition hover:bg-white/15"
-                title="Бүтэн дэлгэц (F)"
-                aria-label="Браузер бүтэн дэлгэц"
+                title={tx("Бүтэн дэлгэц (F)", "Browser fullscreen (F)")}
+                aria-label={tx("Браузер бүтэн дэлгэц", "Browser fullscreen")}
               >
                 {isNativeFullscreen ? (
                   <Minimize2 size={16} />
@@ -1576,8 +1671,8 @@ export function TimerSystem({
                 type="button"
                 onClick={() => setExpanded(false)}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.07] text-white/80 ring-1 ring-white/12 transition hover:bg-white/15"
-                title="Хаах (Esc)"
-                aria-label="Том цаг хаах"
+                title={tx("Хаах (Esc)", "Close (Esc)")}
+                aria-label={tx("Том цаг хаах", "Close fullscreen timer")}
               >
                 <X size={16} />
               </button>
@@ -1588,41 +1683,51 @@ export function TimerSystem({
           {showShortcuts && (
             <div className="anim-pop glass-deep absolute right-6 top-16 z-30 w-64 rounded-2xl p-3.5 text-[12px] text-white/80 shadow-2xl">
               <div className="mb-2 font-display text-[13px] font-bold text-white">
-                Гарын товчлол ⌨️
+                {tx("Гарын товчлол ⌨️", "Shortcuts ⌨️")}
               </div>
               <div className="space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-white/55">Эхлэх / Түр зогсоох</span>
+                  <span className="text-white/55">
+                    {tx("Эхлэх / Түр зогсоох", "Start / Pause")}
+                  </span>
                   <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
                     Space
                   </kbd>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/55">Шинэчлэх</span>
+                  <span className="text-white/55">
+                    {tx("Шинэчлэх", "Reset")}
+                  </span>
                   <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
                     R
                   </kbd>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/55">Үе алгасах</span>
+                  <span className="text-white/55">
+                    {tx("Үе алгасах", "Skip phase")}
+                  </span>
                   <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
                     S
                   </kbd>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/55">Бүтэн дэлгэц</span>
+                  <span className="text-white/55">
+                    {tx("Бүтэн дэлгэц", "Fullscreen")}
+                  </span>
                   <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
                     F
                   </kbd>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/55">Дуу хаах</span>
+                  <span className="text-white/55">
+                    {tx("Дуу хаах", "Mute")}
+                  </span>
                   <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
                     M
                   </kbd>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/55">Гарах</span>
+                  <span className="text-white/55">{tx("Гарах", "Close")}</span>
                   <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
                     Esc
                   </kbd>
@@ -1634,13 +1739,16 @@ export function TimerSystem({
           {showNotesDrawer && (
             <div className="anim-pop glass-deep absolute right-6 top-16 z-30 w-80 rounded-2xl p-3.5 shadow-2xl">
               <div className="mb-1.5 font-display text-[13px] font-bold text-white">
-                Сессийн тэмдэглэл 📝
+                {tx("Сессийн тэмдэглэл 📝", "Session note 📝")}
               </div>
               <textarea
                 rows={4}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Юу сурч, юуг ойлгосноо энд тэмдэглэ…"
+                placeholder={tx(
+                  "Юу сурч, юуг ойлгосноо энд тэмдэглэ…",
+                  "Write down key takeaways from this session…",
+                )}
                 className="w-full resize-none rounded-xl bg-black/35 p-2.5 text-[12px] text-white ring-1 ring-white/12 outline-none placeholder:text-white/35"
               />
             </div>
@@ -1658,7 +1766,7 @@ export function TimerSystem({
               sw={6.5}
             />
 
-            {/* Cycle Dots ("• • • • урт амралт хүртэл") */}
+            {/* Cycle Dots */}
             <div className="mt-4 flex items-center gap-2">
               {Array.from({ length: 4 }).map((_, i) => (
                 <span
@@ -1673,18 +1781,18 @@ export function TimerSystem({
                 />
               ))}
               <span className="ml-1 text-[11px] font-medium text-white/45">
-                урт амралт хүртэл
+                {tx("урт амралт хүртэл", "until long break")}
               </span>
             </div>
 
-            {/* Transport Controls (Reset · Big Circle Play/Pause · Skip / Save) */}
+            {/* Transport Controls */}
             <div className="mt-5 flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => void discardSession()}
                 className="grid h-11 w-11 place-items-center rounded-full bg-white/[.08] text-white/70 ring-1 ring-white/12 transition hover:scale-105 hover:bg-white/15"
-                title="Шинэчлэх (R)"
-                aria-label="Шинэчлэх"
+                title={tx("Шинэчлэх (R)", "Reset (R)")}
+                aria-label={tx("Шинэчлэх", "Reset")}
               >
                 <RotateCcw size={17} />
               </button>
@@ -1700,7 +1808,7 @@ export function TimerSystem({
                     boxShadow: `0 12px 44px ${accent}77`,
                   }}
                 >
-                  <CheckCircle2 size={20} /> Хадгалах
+                  <CheckCircle2 size={20} /> {tx("Хадгалах", "Save")}
                 </button>
               ) : (
                 <button
@@ -1714,13 +1822,16 @@ export function TimerSystem({
                     background: `linear-gradient(135deg, ${accent}, ${accent}99)`,
                     boxShadow: `0 12px 44px ${accent}77`,
                   }}
-                  title="Эхлэх / Түр зогсоох (Space)"
+                  title={tx(
+                    "Эхлэх / Түр зогсоох (Space)",
+                    "Start / Pause (Space)",
+                  )}
                   aria-label={
                     t?.running
-                      ? "Түр зогсоох"
+                      ? tx("Түр зогсоох", "Pause")
                       : t
-                        ? "Үргэлжлүүлэх"
-                        : "Фокус эхлүүлэх"
+                        ? tx("Үргэлжлүүлэх", "Resume")
+                        : tx("Фокус эхлүүлэх", "Start focus")
                   }
                 >
                   {t?.running ? (
@@ -1736,8 +1847,8 @@ export function TimerSystem({
                   type="button"
                   onClick={() => void finishSession()}
                   className="grid h-11 w-11 place-items-center rounded-full bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40 transition hover:scale-105"
-                  title="Дуусгаж хадгалах"
-                  aria-label="Дуусгаж хадгалах"
+                  title={tx("Дуусгаж хадгалах", "Finish & save")}
+                  aria-label={tx("Дуусгаж хадгалах", "Finish & save")}
                 >
                   <Square size={16} />
                 </button>
@@ -1746,8 +1857,14 @@ export function TimerSystem({
                   type="button"
                   onClick={() => void skipPhase()}
                   className="grid h-11 w-11 place-items-center rounded-full bg-white/[.08] text-white/70 ring-1 ring-white/12 transition hover:scale-105 hover:bg-white/15"
-                  title="Дараагийн үе рүү шилжих (S)"
-                  aria-label="Дараагийн үе рүү шилжих"
+                  title={tx(
+                    "Дараагийн үе рүү шилжих (S)",
+                    "Skip to next phase (S)",
+                  )}
+                  aria-label={tx(
+                    "Дараагийн үе рүү шилжих",
+                    "Skip to next phase",
+                  )}
                 >
                   <SkipForward size={17} />
                 </button>
@@ -1762,6 +1879,7 @@ export function TimerSystem({
               {QUICK_AMBIENT_IDS.map((id) => {
                 const p = PRESETS.find((x) => x.id === id);
                 if (!p) return null;
+                const pLoc = presetLocalized(p, language);
                 const isActive = soundState.activePreset === p.id;
                 return (
                   <button
@@ -1786,7 +1904,7 @@ export function TimerSystem({
                     }
                   >
                     <span>{p.emoji}</span>
-                    <span className="truncate">{p.nameMn}</span>
+                    <span className="truncate">{pLoc.name}</span>
                   </button>
                 );
               })}
@@ -1797,8 +1915,14 @@ export function TimerSystem({
               <div className="flex items-center gap-2.5">
                 <div className="max-w-[230px] rounded-2xl bg-white/[.07] px-3.5 py-2.5 text-[11.5px] leading-snug text-white/85 ring-1 ring-white/12 backdrop-blur-md">
                   {status === "running"
-                    ? "Гүн фокус явагдаж байна — амьсгалаа ажиглаарай ✨"
-                    : `${focusMin} минут — зүгээр л эхэл. Би хамт байна! 🐾`}
+                    ? tx(
+                        "Гүн фокус явагдаж байна — амьсгалаа ажиглаарай ✨",
+                        "Deep focus in progress — breathe steadily ✨",
+                      )
+                    : tx(
+                        `${focusMin} минут — зүгээр л эхэл. Би хамт байна! 🐾`,
+                        `${focusMin} minutes — just begin. I'm right here! 🐾`,
+                      )}
                 </div>
                 <BondookAvatar
                   mood={status === "running" ? "focus" : "sleep"}
@@ -1812,10 +1936,11 @@ export function TimerSystem({
                 </div>
                 <div>
                   <div className="text-[9.5px] font-bold uppercase tracking-widest text-white/45">
-                    Өдрийн зорилго
+                    {tx("Өдрийн зорилго", "Daily goal")}
                   </div>
                   <div className="font-display text-[13px] font-bold tabular-nums text-white">
-                    {fmtMnDuration(todaySeconds)} / {dailyGoalMinutes} мин
+                    {fmtDuration(todaySeconds, language)} / {dailyGoalMinutes}{" "}
+                    {tx("мин", "min")}
                   </div>
                 </div>
               </div>

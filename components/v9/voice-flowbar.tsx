@@ -13,6 +13,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { actions } from "@/lib/persistence/actions";
 import { recordBase, saveKnowledge } from "@/lib/knowledge/actions";
 import { engine } from "@/lib/v9/audio-engine";
@@ -46,7 +47,10 @@ export function VoiceFlowBar({
   accent = "#f59e0b",
 }: VoiceFlowBarProps) {
   const { data, store, today } = useStudy();
-  const [lang, setLang] = useState<VoiceLangCode>("mn-MN");
+  const { language, tx } = useI18n();
+  const [lang, setLang] = useState<VoiceLangCode>(() =>
+    language === "en" ? "en-US" : "mn-MN",
+  );
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0);
   const [interim, setInterim] = useState("");
@@ -363,7 +367,7 @@ export function VoiceFlowBar({
 
   return (
     <section
-      aria-label="Дуу хоолойн удирдлага"
+      aria-label={tx("Дуу хоолойн удирдлага", "Voice controls")}
       className="v10-voice-flowbar fixed bottom-20 left-1/2 z-50 w-[min(560px,calc(100vw-24px))] -translate-x-1/2 rounded-3xl border border-white/15 bg-[#0e1220]/95 p-3.5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
     >
       {/* Top Pill Bar */}
@@ -373,7 +377,11 @@ export function VoiceFlowBar({
             type="button"
             onClick={() => void toggleMic()}
             disabled={!supported}
-            aria-label={listening ? "Яриа танихыг зогсоох" : "Ярьж эхлэх"}
+            aria-label={
+              listening
+                ? tx("Яриа танихыг зогсоох", "Stop listening")
+                : tx("Ярьж эхлэх", "Start speaking")
+            }
             className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-bold transition ${
               listening
                 ? "bg-red-500 text-white shadow-[0_0_24px_rgba(239,68,68,0.55)]"
@@ -415,10 +423,20 @@ export function VoiceFlowBar({
             </div>
             <p className="truncate text-[11px] text-white/60">
               {listening
-                ? interim || "Сонсож байна… Команд эсвэл бичвэр хэлнэ үү"
+                ? interim ||
+                  tx(
+                    "Сонсож байна… Команд эсвэл бичвэр хэлнэ үү",
+                    "Listening… Speak a command or note",
+                  )
                 : supported
-                  ? "Микрофон дараад ярина уу (Alt+V)"
-                  : "Энэ хөтөч Web Speech API дэмжихгүй байна"}
+                  ? tx(
+                      "Микрофон дараад ярина уу (Alt+V)",
+                      "Tap mic to speak (Alt+V)",
+                    )
+                  : tx(
+                      "Энэ хөтөч Web Speech API дэмжихгүй байна",
+                      "Web Speech API is not supported in this browser",
+                    )}
             </p>
           </div>
         </div>
@@ -427,7 +445,7 @@ export function VoiceFlowBar({
           <button
             type="button"
             onClick={cycleLang}
-            title="Яриа таних хэл солих"
+            title={tx("Яриа таних хэл солих", "Switch speech language")}
             className="rounded-xl bg-white/8 px-2.5 py-1.5 text-xs font-bold text-white ring-1 ring-white/12 hover:bg-white/15"
           >
             {currentLangMeta.flag} {currentLangMeta.short}
@@ -435,7 +453,10 @@ export function VoiceFlowBar({
           <button
             type="button"
             onClick={() => setCleanFillers((v) => !v)}
-            title="Монгол сул үг шүүх ба Англи/Япон нэр томьёо сэргээх"
+            title={tx(
+              "Монгол сул үг шүүх ба Англи/Япон нэр томьёо сэргээх",
+              "Clean filler words & restore EN/JA terms",
+            )}
             className={`rounded-xl p-2 ring-1 transition ${
               cleanFillers
                 ? "bg-amber-400/20 text-amber-300 ring-amber-400/40"
@@ -447,7 +468,10 @@ export function VoiceFlowBar({
           <button
             type="button"
             onClick={() => setSpeakFeedback((v) => !v)}
-            title="Дуут хариу (TTS) асаах/унтраах"
+            title={tx(
+              "Дуут хариу (TTS) асаах/унтраах",
+              "Toggle spoken feedback (TTS)",
+            )}
             className={`rounded-xl p-2 ring-1 transition ${
               speakFeedback
                 ? "bg-emerald-400/20 text-emerald-300 ring-emerald-400/40"
@@ -459,7 +483,7 @@ export function VoiceFlowBar({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Дуу хоолойн самбар хаах"
+            aria-label={tx("Дуу хоолойн самбар хаах", "Close voice bar")}
             className="rounded-xl bg-white/8 p-2 text-white/70 hover:bg-white/15 hover:text-white"
           >
             <X size={15} />
@@ -506,14 +530,14 @@ export function VoiceFlowBar({
                 className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/15"
               >
                 {copied ? <Check size={12} /> : <Copy size={12} />}
-                {copied ? "Хуулсан" : "Хуулах"}
+                {copied ? tx("Хуулсан", "Copied") : tx("Хуулах", "Copy")}
               </button>
               <button
                 type="button"
                 onClick={() => void saveTranscriptAsNote()}
                 className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/15"
               >
-                <FilePlus2 size={12} /> Тэмдэглэл болгох
+                <FilePlus2 size={12} /> {tx("Тэмдэглэл болгох", "Save as note")}
               </button>
               <button
                 type="button"
@@ -525,31 +549,43 @@ export function VoiceFlowBar({
                 }}
                 className="flex items-center gap-1 rounded-lg bg-amber-400/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/30"
               >
-                🐾 Бондоокоос асуух
+                {tx("🐾 Бондоокоос асуух", "🐾 Ask Bondook")}
               </button>
               <button
                 type="button"
                 onClick={() => setTranscript("")}
                 className="ml-auto text-[11px] text-white/45 hover:text-white/80"
               >
-                Цэвэрлэх
+                {tx("Цэвэрлэх", "Clear")}
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Voice Command Quick Chips (Click or Speak!) */}
+      {/* Voice Command Quick Chips */}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="text-white/45">Хэлж болох командууд:</span>
-        {[
-          { label: "▶ Фокус эхэл", say: "фокус эхэл" },
-          { label: "⏸ Түр зогс", say: "түр зогс" },
-          { label: "🌧 Бороо асаа", say: "бороо асаа" },
-          { label: "🌙 Гүн шөнө", say: "гүн шөнө" },
-          { label: "🔇 Дуу зогсоо", say: "дуу зогсоо" },
-          { label: "📚 Мэдлэг нээ", say: "мэдлэг нээ" },
-        ].map((chip) => (
+        <span className="text-white/45">
+          {tx("Хэлж болох командууд:", "Voice commands:")}
+        </span>
+        {(language === "en"
+          ? [
+              { label: "▶ Start focus", say: "start focus" },
+              { label: "⏸ Pause", say: "pause timer" },
+              { label: "🌧 Rainy café", say: "rainy cafe" },
+              { label: "🌙 Deep night", say: "deep night" },
+              { label: "🔇 Stop sound", say: "stop sound" },
+              { label: "📚 Open knowledge", say: "open knowledge" },
+            ]
+          : [
+              { label: "▶ Фокус эхэл", say: "фокус эхэл" },
+              { label: "⏸ Түр зогс", say: "түр зогс" },
+              { label: "🌧 Бороо асаа", say: "бороо асаа" },
+              { label: "🌙 Гүн шөнө", say: "гүн шөнө" },
+              { label: "🔇 Дуу зогсоо", say: "дуу зогсоо" },
+              { label: "📚 Мэдлэг нээ", say: "мэдлэг нээ" },
+            ]
+        ).map((chip) => (
           <button
             key={chip.say}
             type="button"

@@ -3,15 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "@/components/ui/common";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { currentStreak, shiftDate } from "@/lib/calculations/dates";
-import { fmtMnDuration, levelForXp } from "@/lib/v9/focus";
-import { resolveV9RoomId, roomById } from "@/lib/v9/rooms";
+import { fmtDuration, levelForXp } from "@/lib/v9/focus";
+import { resolveV9RoomId, roomById, roomLocalized } from "@/lib/v9/rooms";
 
 export function ShareCardModal({ onClose }: { onClose: () => void }) {
   const { data, index, today } = useStudy();
+  const { language, tx } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState("");
   const room = roomById(resolveV9RoomId(data.settings.world));
+  const roomCopy = roomLocalized(room, language);
 
   const stats = useMemo(() => {
     const activeSessions = data.sessions.filter((s) => !s.deletedAt);
@@ -82,22 +85,36 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
 
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.font = "16px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`${today} · ${room.nameMn}`, 72, 126);
+    ctx.fillText(`${today} · ${roomCopy.name}`, 72, 126);
 
     // Hero weekly focus figure
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 24px system-ui, -apple-system, sans-serif";
-    ctx.fillText("7 хоногийн гүн төвлөрөл", 72, 205);
+    ctx.fillText(
+      language === "en" ? "7-Day Deep Focus" : "7 хоногийн гүн төвлөрөл",
+      72,
+      205,
+    );
 
     ctx.fillStyle = room.accent;
     ctx.font = "800 66px system-ui, -apple-system, sans-serif";
-    ctx.fillText(fmtMnDuration(stats.weekSec), 72, 282);
+    ctx.fillText(fmtDuration(stats.weekSec, language), 72, 282);
 
     // 3 Stat boxes
     const boxes = [
-      { label: "Түвшин", val: `Lv.${stats.level.level}` },
-      { label: "Тууштай өдөр", val: `🔥 ${stats.streak} өдөр` },
-      { label: "Давтсан карт", val: `🗂️ ${stats.reviewCount}` },
+      {
+        label: language === "en" ? "Level" : "Түвшин",
+        val: `Lv.${stats.level.level}`,
+      },
+      {
+        label: language === "en" ? "Streak" : "Тууштай өдөр",
+        val:
+          language === "en" ? `🔥 ${stats.streak}d` : `🔥 ${stats.streak} өдөр`,
+      },
+      {
+        label: language === "en" ? "Reviews" : "Давтсан карт",
+        val: `🗂️ ${stats.reviewCount}`,
+      },
     ];
     boxes.forEach((b, idx) => {
       const bx = 72 + idx * 196;
@@ -115,7 +132,11 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
     // 7-day bar chart
     ctx.fillStyle = "rgba(255,255,255,0.75)";
     ctx.font = "bold 18px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Сүүлийн 7 өдрийн хэмнэл", 72, 498);
+    ctx.fillText(
+      language === "en" ? "Last 7 Days Rhythm" : "Сүүлийн 7 өдрийн хэмнэл",
+      72,
+      498,
+    );
 
     const maxSec = Math.max(1800, ...stats.last7.map((d) => d.sec));
     stats.last7.forEach((d, idx) => {
@@ -137,8 +158,14 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
     // Footer quote
     ctx.fillStyle = "rgba(255,255,255,0.5)";
     ctx.font = "italic 16px system-ui, -apple-system, sans-serif";
-    ctx.fillText("“Өдөр бүрийн жижиг төвлөрөл том үр дүн бүтээнэ.”", 72, 820);
-  }, [room.accent, room.nameMn, stats, today]);
+    ctx.fillText(
+      language === "en"
+        ? "“Small daily focus builds lasting mastery.”"
+        : "“Өдөр бүрийн жижиг төвлөрөл том үр дүн бүтээнэ.”",
+      72,
+      820,
+    );
+  }, [language, room.accent, roomCopy.name, stats, today]);
 
   const downloadCard = () => {
     const canvas = canvasRef.current;
@@ -148,7 +175,7 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
     a.href = url;
     a.download = `togtmol-study-${today}.png`;
     a.click();
-    setStatus("PNG зураг татагдлаа! ✓");
+    setStatus(tx("PNG зураг татагдлаа! ✓", "PNG card downloaded! ✓"));
   };
 
   const shareMobile = async () => {
@@ -164,11 +191,17 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
         });
         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: "Миний 7 хоногийн суралцах тайлан · TOGTMOL",
-            text: `Энэ 7 хоногт ${fmtMnDuration(stats.weekSec)} төвлөрч сурлаа! 🔥`,
+            title: tx(
+              "Миний 7 хоногийн суралцах тайлан · TOGTMOL",
+              "My 7-Day Study Card · TOGTMOL",
+            ),
+            text: tx(
+              `Энэ 7 хоногт ${fmtDuration(stats.weekSec, "mn")} төвлөрч сурлаа! 🔥`,
+              `Focused for ${fmtDuration(stats.weekSec, "en")} this week! 🔥`,
+            ),
             files: [file],
           });
-          setStatus("Амжилттай хуваалцлаа! 🎉");
+          setStatus(tx("Амжилттай хуваалцлаа! 🎉", "Shared! 🎉"));
           return;
         }
       }
@@ -179,12 +212,21 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="📸 7 хоногийн суралцах карт хуваалцах" onClose={onClose}>
+    <Modal
+      title={tx(
+        "📸 7 хоногийн суралцах карт хуваалцах",
+        "📸 Share 7-Day Study Card",
+      )}
+      onClose={onClose}
+    >
       <div className="space-y-3 text-center">
         <div className="mx-auto max-w-[300px] overflow-hidden rounded-2xl border border-white/15 shadow-2xl">
           <canvas
             ref={canvasRef}
-            aria-label="7 хоногийн суралцах инфографик карт"
+            aria-label={tx(
+              "7 хоногийн суралцах инфографик карт",
+              "7-day study infographic card",
+            )}
             className="h-auto w-full block"
           />
         </div>
@@ -199,14 +241,14 @@ export function ShareCardModal({ onClose }: { onClose: () => void }) {
             onClick={() => void shareMobile()}
             className="min-h-[46px] rounded-2xl bg-indigo-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-400"
           >
-            📲 Story / Утсаар хуваалцах
+            {tx("📲 Story / Утсаар хуваалцах", "📲 Share to Story / Phone")}
           </button>
           <button
             type="button"
             onClick={downloadCard}
             className="min-h-[46px] rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-slate-100 hover:bg-white/10"
           >
-            ⬇️ PNG зураг татах
+            {tx("⬇️ PNG зураг татах", "⬇️ Download PNG")}
           </button>
         </div>
       </div>

@@ -37,10 +37,13 @@ import {
 import { AMBIENTS } from "@/lib/music/catalog";
 import { uid } from "@/lib/constants";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import {
   CHANNELS,
   PRESETS,
+  channelLocalized,
   engine,
+  presetLocalized,
   type ChannelId,
 } from "@/lib/v9/audio-engine";
 import {
@@ -93,8 +96,10 @@ export function AudioMixer({
   accent: string;
   defaultExpanded?: boolean;
 }) {
+  const { language, tx } = useI18n();
   const { mix, master, muted, activePreset, activeCount } = useSoundEngine();
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const [showAllPresets, setShowAllPresets] = useState(defaultExpanded);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -184,12 +189,18 @@ export function AudioMixer({
           </div>
           <div>
             <h3 className="font-display text-[15px] font-bold text-white">
-              Дууны систем
+              {tx("Дууны систем", "Soundscape")}
             </h3>
             <p className="text-[11px] text-white/55">
               {activeCount === 0
-                ? "Deck 2 & 3 · 13 суваг бэлэн — пресет сонго"
-                : `${activeCount} суваг идэвхтэй давхарлаж байна`}
+                ? tx(
+                    "13 суваг бэлэн — пресет сонгоод эхэл",
+                    "13 channels ready — pick a preset",
+                  )
+                : tx(
+                    `${activeCount} суваг идэвхтэй давхарлаж байна`,
+                    `${activeCount} ambient channels active`,
+                  )}
             </p>
           </div>
         </div>
@@ -198,8 +209,16 @@ export function AudioMixer({
             type="button"
             onClick={() => engine.setMuted(!muted)}
             className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-white/15"
-            title={muted ? "Амбиент дуу нээх" : "Амбиент дуу хаах"}
-            aria-label={muted ? "Амбиент дуу нээх" : "Амбиент дуу хаах"}
+            title={
+              muted
+                ? tx("Амбиент дуу нээх", "Unmute ambient sound")
+                : tx("Амбиент дуу хаах", "Mute ambient sound")
+            }
+            aria-label={
+              muted
+                ? tx("Амбиент дуу нээх", "Unmute ambient sound")
+                : tx("Амбиент дуу хаах", "Mute ambient sound")
+            }
           >
             {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
@@ -207,8 +226,11 @@ export function AudioMixer({
             type="button"
             onClick={() => engine.stopAll()}
             className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/75 ring-1 ring-white/10 transition hover:bg-red-500/30 hover:text-red-200"
-            title="Бүх амбиент сувгийг зогсоох"
-            aria-label="Бүх амбиент сувгийг зогсоох"
+            title={tx("Бүх амбиент сувгийг зогсоох", "Stop all ambient sounds")}
+            aria-label={tx(
+              "Бүх амбиент сувгийг зогсоох",
+              "Stop all ambient sounds",
+            )}
           >
             <Square size={15} />
           </button>
@@ -227,7 +249,7 @@ export function AudioMixer({
       <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
         <Volume2 size={16} className="shrink-0 text-white/60" />
         <input
-          aria-label="Амбиент ерөнхий түвшин"
+          aria-label={tx("Амбиент ерөнхий түвшин", "Master ambient volume")}
           type="range"
           min={0}
           max={1}
@@ -243,45 +265,61 @@ export function AudioMixer({
       </div>
 
       <div className="mt-3">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white/50">
-          <Sparkles size={12} /> Бэлэн орчны пресетүүд (11)
+        <div className="mb-2 flex items-center justify-between gap-1.5">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white/50">
+            <Sparkles size={12} /> {tx("Орчны пресетүүд", "Ambient presets")}
+          </span>
+          {!defaultExpanded && (
+            <button
+              type="button"
+              onClick={() => setShowAllPresets((v) => !v)}
+              className="text-[11px] font-semibold text-white/55 hover:text-white"
+            >
+              {showAllPresets
+                ? tx("Хураах", "Show fewer")
+                : tx(`Бүгд (${PRESETS.length})`, `All (${PRESETS.length})`)}
+            </button>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => engine.applyPreset(p.id)}
-              title={p.desc}
-              className={`group rounded-2xl px-2.5 py-2 text-left ring-1 transition-all hover:scale-[1.02] ${
-                activePreset === p.id
-                  ? "bg-white/15 ring-white/30"
-                  : "bg-white/5 ring-white/10 hover:bg-white/10"
-              }`}
-              style={
-                activePreset === p.id
-                  ? {
-                      background: `${accent}24`,
-                      borderColor: `${accent}55`,
-                    }
-                  : undefined
-              }
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="text-base">{p.emoji}</span>
-                <span className="truncate text-[12px] font-bold text-white">
-                  {p.nameMn}
-                </span>
-                {activePreset === p.id && (
-                  <Play
-                    size={11}
-                    style={{ color: accent }}
-                    className="ml-auto shrink-0"
-                  />
-                )}
-              </div>
-            </button>
-          ))}
+          {(showAllPresets ? PRESETS : PRESETS.slice(0, 6)).map((p) => {
+            const pLoc = presetLocalized(p, language);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => engine.applyPreset(p.id)}
+                title={pLoc.desc}
+                className={`group rounded-2xl px-2.5 py-2 text-left ring-1 transition-all hover:scale-[1.02] ${
+                  activePreset === p.id
+                    ? "bg-white/15 ring-white/30"
+                    : "bg-white/5 ring-white/10 hover:bg-white/10"
+                }`}
+                style={
+                  activePreset === p.id
+                    ? {
+                        background: `${accent}24`,
+                        borderColor: `${accent}55`,
+                      }
+                    : undefined
+                }
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="text-base">{p.emoji}</span>
+                  <span className="truncate text-[12px] font-bold text-white">
+                    {pLoc.name}
+                  </span>
+                  {activePreset === p.id && (
+                    <Play
+                      size={11}
+                      style={{ color: accent }}
+                      className="ml-auto shrink-0"
+                    />
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -291,7 +329,9 @@ export function AudioMixer({
         className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-white/5 py-2.5 text-[12px] font-bold text-white/75 ring-1 ring-white/10 transition hover:bg-white/10"
       >
         <SlidersHorizontal size={14} />
-        {expanded ? "Микшер хураах" : "Микшер нээх — 13 суваг"}
+        {expanded
+          ? tx("Микшер хураах", "Hide mixer")
+          : tx("Микшер нээх — 13 суваг", "Open mixer — 13 channels")}
         <ChevronDown
           size={14}
           className={`transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -302,6 +342,7 @@ export function AudioMixer({
         <div className="anim-pop mt-2.5 space-y-1.5">
           {CHANNELS.map((ch) => {
             const ChIcon = ICONS[ch.icon] ?? AudioLines;
+            const chLoc = channelLocalized(ch, language);
             const v = mix[ch.id as ChannelId] ?? 0;
             const on = v > 0.01;
             return (
@@ -327,14 +368,17 @@ export function AudioMixer({
                 </div>
                 <div className="w-[86px] shrink-0">
                   <div className="truncate text-[12px] font-bold text-white">
-                    {ch.nameMn}
+                    {chLoc.name}
                   </div>
                   <div className="truncate text-[10px] text-white/45">
-                    {ch.desc}
+                    {chLoc.desc}
                   </div>
                 </div>
                 <input
-                  aria-label={`${ch.nameMn} сувгийн түвшин`}
+                  aria-label={tx(
+                    `${chLoc.name} сувгийн түвшин`,
+                    `${chLoc.name} channel volume`,
+                  )}
                   type="range"
                   min={0}
                   max={1}
@@ -355,8 +399,17 @@ export function AudioMixer({
           <div className="flex items-start gap-2 rounded-2xl bg-violet-400/10 p-3 text-[11px] leading-relaxed text-violet-200/90 ring-1 ring-violet-400/25">
             <Headphones size={15} className="mt-0.5 shrink-0" />
             <span>
-              <b>Хоёр чихний долгион (Binaural α 10Hz)</b> нь чихэвчтэй үед
-              хамгийн үр дүнтэй. Альфа долгион нь тайван төвлөрлийг дэмждэг.
+              {language === "en" ? (
+                <>
+                  <b>Binaural α (10Hz)</b> works best with headphones to
+                  encourage calm alpha-wave concentration.
+                </>
+              ) : (
+                <>
+                  <b>Хоёр чихний долгион (Binaural α 10Hz)</b> нь чихэвчтэй үед
+                  хамгийн үр дүнтэй. Альфа долгион нь тайван төвлөрлийг дэмждэг.
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -367,6 +420,7 @@ export function AudioMixer({
 
 export function SoundStudioView({ accent }: { accent: string }) {
   const { data, store } = useStudy();
+  const { tx } = useI18n();
   const { mix, activeCount } = useSoundEngine();
   const deck1 = useDeck1Bridge();
   const [streamUrl, setStreamUrl] = useState("");
@@ -379,7 +433,9 @@ export function SoundStudioView({ accent }: { accent: string }) {
   const autoStartFocusSound = Boolean(data.settings.extras.autoStartFocusSound);
 
   const saveCurrentMix = async () => {
-    const trimmed = mixName.trim() || `Микс #${savedMixes.length + 1}`;
+    const trimmed =
+      mixName.trim() ||
+      tx(`Микс #${savedMixes.length + 1}`, `Mix #${savedMixes.length + 1}`);
     const nonZeroChannels: Partial<Record<ChannelId, number>> = {};
     CHANNELS.forEach((c) => {
       const val = mix[c.id] ?? 0;
@@ -406,7 +462,9 @@ export function SoundStudioView({ accent }: { accent: string }) {
       { reportError: false, reportBusy: false },
     );
     setMixName("");
-    setStudioNotice(`"${entry.name}" миксийг хадгаллаа!`);
+    setStudioNotice(
+      tx(`"${entry.name}" миксийг хадгаллаа!`, `Saved mix "${entry.name}"!`),
+    );
   };
 
   const loadSavedMix = (item: SavedAudioMix) => {
@@ -414,7 +472,9 @@ export function SoundStudioView({ accent }: { accent: string }) {
     if (item.deck1Selected) {
       deck1Bridge.getActions()?.select(item.deck1Selected);
     }
-    setStudioNotice(`"${item.name}" миксийг ачааллаа.`);
+    setStudioNotice(
+      tx(`"${item.name}" миксийг ачааллаа.`, `Loaded mix "${item.name}".`),
+    );
   };
 
   const deleteSavedMix = async (id: string) => {
@@ -490,10 +550,18 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 </div>
                 <div>
                   <h3 className="font-display text-[15px] font-bold text-white">
-                    Deck 1 · Хөгжим & YouTube
+                    {tx(
+                      "Deck 1 · Хөгжим & YouTube",
+                      "Deck 1 · Music & YouTube",
+                    )}
                   </h3>
                   <p className="text-[11px] text-white/55">
-                    {deck1.playing ? `Тоглож байна: ${deck1.name}` : deck1.name}
+                    {deck1.playing
+                      ? tx(
+                          `Тоглож байна: ${deck1.name}`,
+                          `Playing: ${deck1.name}`,
+                        )
+                      : deck1.name}
                   </p>
                 </div>
               </div>
@@ -503,7 +571,9 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 className="flex items-center gap-1 rounded-xl bg-white/8 px-2.5 py-1.5 text-[11px] font-semibold text-white/80 ring-1 ring-white/12 transition hover:bg-white/15"
               >
                 <ExternalLink size={12} />
-                {deck1.open ? "Видео хураах" : "Видео цонх"}
+                {deck1.open
+                  ? tx("Видео хураах", "Hide video")
+                  : tx("Видео цонх", "Video panel")}
               </button>
             </div>
 
@@ -513,7 +583,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 type="button"
                 onClick={() => deck1Bridge.getActions()?.next(-1)}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/80 hover:bg-white/15"
-                title="Өмнөх"
+                title={tx("Өмнөх", "Previous")}
               >
                 <SkipBack size={15} />
               </button>
@@ -522,7 +592,11 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 onClick={() => deck1Bridge.getActions()?.toggle()}
                 className="grid h-10 w-10 place-items-center rounded-xl font-bold text-slate-950 transition hover:scale-105"
                 style={{ background: accent }}
-                title={deck1.playing ? "Түр зогсоох" : "Тоглуулах"}
+                title={
+                  deck1.playing
+                    ? tx("Түр зогсоох", "Pause")
+                    : tx("Тоглуулах", "Play")
+                }
               >
                 {deck1.playing ? <Pause size={17} /> : <Play size={17} />}
               </button>
@@ -530,7 +604,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 type="button"
                 onClick={() => deck1Bridge.getActions()?.next(1)}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/80 hover:bg-white/15"
-                title="Дараах"
+                title={tx("Дараах", "Next")}
               >
                 <SkipForward size={15} />
               </button>
@@ -538,7 +612,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 type="button"
                 onClick={() => deck1Bridge.getActions()?.stop()}
                 className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-white/80 hover:bg-red-500/25"
-                title="Зогсоох"
+                title={tx("Зогсоох", "Stop")}
               >
                 <Square size={14} />
               </button>
@@ -554,7 +628,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                     deck1Bridge.getActions()?.setVolume(Number(e.target.value))
                   }
                   className="v9-range w-full"
-                  aria-label="Deck 1 хөгжмийн түвшин"
+                  aria-label={tx("Deck 1 хөгжмийн түвшин", "Deck 1 volume")}
                 />
               </div>
             </div>
@@ -597,13 +671,19 @@ export function SoundStudioView({ accent }: { accent: string }) {
                   .then(() => {
                     setStreamUrl("");
                     setStreamTitle("");
-                    setStudioNotice("Хөгжмийн эх үүсвэр нэмэгдлээ!");
+                    setStudioNotice(
+                      tx(
+                        "Хөгжмийн эх үүсвэр нэмэгдлээ!",
+                        "Added audio source!",
+                      ),
+                    );
                   });
               }}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/60">
-                  <Link2 size={12} /> YouTube / Аудио файл нэмэх
+                  <Link2 size={12} />{" "}
+                  {tx("YouTube / Аудио файл нэмэх", "Add YouTube / Audio file")}
                 </span>
                 <label className="flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15">
                   <Upload size={12} /> MP3/WAV (80MB)
@@ -624,7 +704,10 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 required
                 value={streamUrl}
                 onChange={(e) => setStreamUrl(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=... эсвэл playlist"
+                placeholder={tx(
+                  "https://www.youtube.com/watch?v=... эсвэл playlist",
+                  "https://www.youtube.com/watch?v=... or playlist",
+                )}
                 className="w-full rounded-xl bg-black/35 px-3 py-2 text-xs text-white placeholder-white/35 ring-1 ring-white/12 focus:outline-none focus:ring-amber-400/60"
               />
               <div className="flex gap-2">
@@ -632,7 +715,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                   type="text"
                   value={streamTitle}
                   onChange={(e) => setStreamTitle(e.target.value)}
-                  placeholder="Нэр өгөх (заавал биш)"
+                  placeholder={tx("Нэр өгөх (заавал биш)", "Optional title")}
                   maxLength={100}
                   className="flex-1 rounded-xl bg-black/35 px-3 py-1.5 text-xs text-white placeholder-white/35 ring-1 ring-white/12 focus:outline-none"
                 />
@@ -641,7 +724,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                   className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:opacity-95"
                   style={{ background: accent }}
                 >
-                  Нэмэх
+                  {tx("Нэмэх", "Add")}
                 </button>
               </div>
             </form>
@@ -649,7 +732,10 @@ export function SoundStudioView({ accent }: { accent: string }) {
             {deck1.sources.length > 0 && (
               <div className="mt-3 space-y-1.5">
                 <div className="text-[10.5px] font-bold uppercase tracking-wider text-white/45">
-                  Хадгалсан дуунууд ({deck1.sources.length})
+                  {tx(
+                    `Хадгалсан дуунууд (${deck1.sources.length})`,
+                    `Saved tracks (${deck1.sources.length})`,
+                  )}
                 </div>
                 {deck1.sources.map((s) => (
                   <div
@@ -670,7 +756,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                         void deck1Bridge.getActions()?.removeSource(s.id)
                       }
                       className="text-white/45 hover:text-red-300"
-                      title="Устгах"
+                      title={tx("Устгах", "Delete")}
                     >
                       <Trash2 size={13} />
                     </button>
@@ -684,14 +770,17 @@ export function SoundStudioView({ accent }: { accent: string }) {
           <div className="glass rounded-3xl p-4 md:p-5">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-[15px] font-bold text-white">
-                💾 Миний хадгалсан миксүүд
+                {tx("💾 Миний хадгалсан миксүүд", "💾 My Saved Mixes")}
               </h3>
               <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[11px] font-bold text-white/65">
                 {savedMixes.length}
               </span>
             </div>
             <p className="mt-1 text-[11.5px] text-white/55">
-              Deck 1 хөгжим + 13 сувгийн түвшинг нэг товчоор дуудахаар хадгална.
+              {tx(
+                "Deck 1 хөгжим + 13 сувгийн түвшинг нэг товчоор дуудахаар хадгална.",
+                "Save your Deck 1 track + 13-channel balance for 1-tap recall.",
+              )}
             </p>
 
             <div className="mt-3 flex gap-2">
@@ -699,7 +788,10 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 type="text"
                 value={mixName}
                 onChange={(e) => setMixName(e.target.value)}
-                placeholder="Жишээ: Шөнийн код + Бороо"
+                placeholder={tx(
+                  "Жишээ: Шөнийн код + Бороо",
+                  "e.g. Late Night Coding + Rain",
+                )}
                 maxLength={50}
                 className="flex-1 rounded-xl bg-black/35 px-3 py-2 text-xs text-white placeholder-white/35 ring-1 ring-white/12 focus:outline-none"
               />
@@ -709,7 +801,7 @@ export function SoundStudioView({ accent }: { accent: string }) {
                 disabled={activeCount === 0 && !deck1.playing}
                 className="flex items-center gap-1.5 rounded-xl bg-white/12 px-3 py-2 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20 disabled:opacity-45"
               >
-                <BookmarkPlus size={14} /> Хадгалах
+                <BookmarkPlus size={14} /> {tx("Хадгалах", "Save")}
               </button>
             </div>
 
@@ -729,7 +821,10 @@ export function SoundStudioView({ accent }: { accent: string }) {
                         🎧 {m.name}
                       </div>
                       <div className="truncate text-[10.5px] text-white/50">
-                        {Object.keys(m.channels).length} амбиент суваг
+                        {tx(
+                          `${Object.keys(m.channels).length} амбиент суваг`,
+                          `${Object.keys(m.channels).length} ambient channels`,
+                        )}
                         {m.deck1Name ? ` · ${m.deck1Name}` : ""}
                       </div>
                     </button>
@@ -737,7 +832,10 @@ export function SoundStudioView({ accent }: { accent: string }) {
                       type="button"
                       onClick={() => void deleteSavedMix(m.id)}
                       className="text-white/45 hover:text-red-300"
-                      aria-label={`${m.name} микс устгах`}
+                      aria-label={tx(
+                        `${m.name} микс устгах`,
+                        `Delete mix ${m.name}`,
+                      )}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -750,16 +848,22 @@ export function SoundStudioView({ accent }: { accent: string }) {
           {/* Timer-Linked Smart Audio Automation */}
           <div className="glass rounded-3xl p-4 md:p-5">
             <h3 className="font-display text-[15px] font-bold text-white">
-              ⏱ Фокус цагтай автомат уялдах
+              {tx("⏱ Фокус цагтай автомат уялдах", "⏱ Smart Timer Audio Sync")}
             </h3>
             <div className="mt-3 space-y-2.5 text-xs text-white/80">
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
                 <span>
                   <strong className="block text-white">
-                    Завсарлагаар дууг зөөлрүүлэх (Auto-Duck)
+                    {tx(
+                      "Завсарлагаар дууг зөөлрүүлэх (Auto-Duck)",
+                      "Soften sound during breaks (Auto-Duck)",
+                    )}
                   </strong>
                   <small className="text-white/50">
-                    Break эхлэхэд орчны дууг 45% болгож тайвшруулна
+                    {tx(
+                      "Break эхлэхэд орчны дууг 45% болгож тайвшруулна",
+                      "Lowers ambient sound to 45% when break starts",
+                    )}
                   </small>
                 </span>
                 <input
@@ -773,10 +877,16 @@ export function SoundStudioView({ accent }: { accent: string }) {
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
                 <span>
                   <strong className="block text-white">
-                    Фокус эхлэхэд орчны дууг сэргээх
+                    {tx(
+                      "Фокус эхлэхэд орчны дууг сэргээх",
+                      "Auto-start ambient sound on focus",
+                    )}
                   </strong>
                   <small className="text-white/50">
-                    Идэвхтэй суваг байхгүй бол зөөлөн бороо автоматаар асна
+                    {tx(
+                      "Идэвхтэй суваг байхгүй бол зөөлөн бороо автоматаар асна",
+                      "Starts gentle room ambience if no channel is active",
+                    )}
                   </small>
                 </span>
                 <input
@@ -796,7 +906,10 @@ export function SoundStudioView({ accent }: { accent: string }) {
           <BondookCard
             mood="love"
             compact
-            message="YouTube Lo-Fi эсвэл өөрийн дуун дээрээ Бороо + 10Hz Альфа долгион давхарлаад 'Хадгалах' дарчих — нэг товчоор гүн төвлөрлийн горимдоо орно!"
+            message={tx(
+              "YouTube Lo-Fi эсвэл өөрийн дуун дээрээ Бороо + 10Hz Альфа долгион давхарлаад 'Хадгалах' дарчих — нэг товчоор гүн төвлөрлийн горимдоо орно!",
+              "Layer Rain + 10Hz Alpha waves over your favorite Lo-Fi or local track and hit Save for 1-tap deep focus!",
+            )}
           />
         </div>
       </div>

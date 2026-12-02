@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useI18n } from "@/components/i18n/language-provider";
 import type {
   Flashcard,
   FlashcardDeck,
@@ -26,6 +27,7 @@ export function KnowledgeGraph({
   onSelectSubject,
   onReviewDeck,
 }: KnowledgeGraphProps) {
+  const { tx } = useI18n();
   const [selectedSubject, setSelectedSubject] = useState<string>("all");
 
   const activeRecords = useMemo(
@@ -43,7 +45,11 @@ export function KnowledgeGraph({
         name: s.name,
         color: s.color || "#6366f1",
       })),
-      { id: "unassigned", name: "Ерөнхий мэдлэг", color: "#94a3b8" },
+      {
+        id: "unassigned",
+        name: tx("Ерөнхий мэдлэг", "General Knowledge"),
+        color: "#94a3b8",
+      },
     ];
 
     return groups
@@ -93,7 +99,7 @@ export function KnowledgeGraph({
         };
       })
       .filter((g) => g.totalItems > 0 || g.id !== "unassigned");
-  }, [activeRecords, subjects, today]);
+  }, [activeRecords, subjects, today, tx]);
 
   const visibleGroups =
     selectedSubject === "all"
@@ -102,16 +108,16 @@ export function KnowledgeGraph({
 
   return (
     <section
-      aria-label="Мэдлэгийн газрын зураг"
+      aria-label={tx("Мэдлэгийн газрын зураг", "Knowledge Map")}
       className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 backdrop-blur-md"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
-            🕸️ Мэдлэгийн зураг
+            {tx("🕸️ Мэдлэгийн зураг", "🕸️ Knowledge Map")}
           </span>
           <h3 className="text-sm font-semibold text-white">
-            Мэдлэгийн холбоос ба эзэмшилт
+            {tx("Мэдлэгийн холбоос ба эзэмшилт", "Knowledge Links & Mastery")}
           </h3>
         </div>
         <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1">
@@ -124,7 +130,10 @@ export function KnowledgeGraph({
                 : "bg-white/5 text-slate-300 hover:bg-white/10"
             }`}
           >
-            Бүгд ({statsBySubject.length})
+            {tx(
+              `Бүгд (${statsBySubject.length})`,
+              `All (${statsBySubject.length})`,
+            )}
           </button>
           {statsBySubject.map((g) => (
             <button
@@ -172,8 +181,14 @@ export function KnowledgeGraph({
                 }`}
               >
                 {group.dueCount > 0
-                  ? `⏰ ${group.dueCount} давтах`
-                  : `✨ Эзэмшилт ${group.masteryPct}%`}
+                  ? tx(
+                      `⏰ ${group.dueCount} давтах`,
+                      `⏰ ${group.dueCount} due`,
+                    )
+                  : tx(
+                      `✨ Эзэмшилт ${group.masteryPct}%`,
+                      `✨ Mastery ${group.masteryPct}%`,
+                    )}
               </span>
             </div>
 
@@ -230,7 +245,10 @@ export function KnowledgeGraph({
               ))}
               {group.totalItems === 0 && (
                 <span className="text-[11px] text-slate-500">
-                  Одоогоор тэмдэглэл эсвэл карт нэмээгүй байна.
+                  {tx(
+                    "Одоогоор тэмдэглэл эсвэл карт нэмээгүй байна.",
+                    "No notes or flashcards added yet.",
+                  )}
                 </span>
               )}
             </div>

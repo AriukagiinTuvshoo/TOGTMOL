@@ -37,7 +37,10 @@ export function xpForSession(
   return base + bonus + scoreBonus;
 }
 
-export function levelForXp(xp: number): {
+export function levelForXp(
+  xp: number,
+  lang: "mn" | "en" = "mn",
+): {
   level: number;
   into: number;
   needed: number;
@@ -51,7 +54,7 @@ export function levelForXp(xp: number): {
   }
   const needed = level * 100;
   const into = xp - acc;
-  const titles = [
+  const titlesMn = [
     "Эхлэгч",
     "Суралцагч",
     "Тогтмол",
@@ -61,6 +64,17 @@ export function levelForXp(xp: number): {
     "Од",
     "Домог",
   ];
+  const titlesEn = [
+    "Starter",
+    "Learner",
+    "Steady",
+    "Dedicated",
+    "Master",
+    "Deep Sea",
+    "Star",
+    "Legend",
+  ];
+  const titles = lang === "en" ? titlesEn : titlesMn;
   const title =
     titles[Math.min(titles.length - 1, Math.floor((level - 1) / 2))];
   return { level, into, needed, title };
@@ -84,6 +98,16 @@ export const fmtMnDuration = (sec: number): string => {
   return `${s} сек`;
 };
 
+export const fmtDuration = (sec: number, lang: "mn" | "en" = "mn"): string => {
+  if (lang !== "en") return fmtMnDuration(sec);
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m} min`;
+  return `${s} sec`;
+};
+
 export const BONDOOK_QUOTES = [
   "25 минут — зүгээр л эхэл. Би хамт байна! 🐾",
   "Өөрийн хэмнэлээр, нэг жижиг алхам. 🌱",
@@ -96,6 +120,22 @@ export const BONDOOK_QUOTES = [
   "Чиний ирээдүйн би одоогийн чамд талархаж байна. 💜",
   "Гүнзгий амьсгал… гар… одоо фокус. 🎯",
 ];
+
+export const BONDOOK_QUOTES_EN = [
+  "25 minutes — just begin. I'm right here with you! 🐾",
+  "At your own pace, one small step at a time. 🌱",
+  "When distracted: breathe in, jot it down, return. You got this!",
+  "Today's you is 1% stronger than yesterday's. 📈",
+  "Your brain is a muscle — active recall is the workout. 🧠",
+  "Rest isn't laziness; it's where memory consolidates. ☕",
+  "Rain on the window and an open book — pure calm. 🌧️",
+  "Consistency beats perfection every single day. ✨",
+  "Your future self is already thanking you right now. 💜",
+  "Deep breath in… slow exhale… let's focus. 🎯",
+];
+
+export const getBondookQuotes = (lang: "mn" | "en" = "mn") =>
+  lang === "en" ? BONDOOK_QUOTES_EN : BONDOOK_QUOTES;
 
 export const BONDOOK_TIPS = [
   {
@@ -123,3 +163,33 @@ export const BONDOOK_TIPS = [
     body: "Шөнө 7-8 цаг унт. Нойр давтлагаас илүү 'хадгалдаг'.",
   },
 ];
+
+export const BONDOOK_TIPS_EN = [
+  {
+    title: "Active Recall",
+    body: "Don't just reread — close the book and quiz yourself with flashcards.",
+  },
+  {
+    title: "50/10 Deep Rhythm",
+    body: "For deep subjects, 50 min focus + 10 min rest keeps momentum strong.",
+  },
+  {
+    title: "Phone Out of Sight",
+    body: "Even seeing your phone on the desk reduces working memory by ~20%.",
+  },
+  {
+    title: "Water & Light",
+    body: "Sip water and brighten your desk — hydration fuels clear thinking.",
+  },
+  {
+    title: "The 2-Minute Rule",
+    body: "Hard to start? Promise yourself just 2 minutes. Momentum takes over.",
+  },
+  {
+    title: "Sleep = Memory",
+    body: "7–8 hours of sleep locks in today's study better than late cramming.",
+  },
+];
+
+export const getBondookTips = (lang: "mn" | "en" = "mn") =>
+  lang === "en" ? BONDOOK_TIPS_EN : BONDOOK_TIPS;

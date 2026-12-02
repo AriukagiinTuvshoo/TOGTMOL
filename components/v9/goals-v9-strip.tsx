@@ -3,11 +3,13 @@
 import { useMemo } from "react";
 import { CalendarClock, Sparkles } from "lucide-react";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 import { goalDetails } from "@/lib/world/milestones";
 import { resolveV9RoomId, roomById } from "@/lib/v9/rooms";
 
 export function GoalsV9Strip() {
   const { data, today, index } = useStudy();
+  const { tx } = useI18n();
   const room = roomById(resolveV9RoomId(data.settings.world));
   const accent = room.accent;
 
@@ -97,7 +99,7 @@ export function GoalsV9Strip() {
                     {Math.max(0, g.days)}
                   </span>
                   <span className="text-[11px] font-bold text-white/60">
-                    хоног үлдлээ
+                    {tx("хоног үлдлээ", "days left")}
                   </span>
                 </div>
                 <div className="mt-1 truncate text-[12.5px] font-bold text-white">
@@ -110,7 +112,9 @@ export function GoalsV9Strip() {
                       style={{ background: g.sub.color }}
                     />
                   )}
-                  <span>{g.days <= 0 ? "Өнөөдөр!" : g.endsOn}</span>
+                  <span>
+                    {g.days <= 0 ? tx("Өнөөдөр!", "Today!") : g.endsOn}
+                  </span>
                 </div>
               </div>
             );
@@ -122,14 +126,14 @@ export function GoalsV9Strip() {
         <div className="glass rounded-3xl p-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white/55">
-              <CalendarClock size={13} style={{ color: accent }} /> Өнөөдрийн
-              авто-төлөвлөгөө
+              <CalendarClock size={13} style={{ color: accent }} />{" "}
+              {tx("Өнөөдрийн авто-төлөвлөгөө", "Today's Smart Plan")}
             </span>
             <span
               className="flex items-center gap-1 text-[11.5px] font-bold"
               style={{ color: accent }}
             >
-              <Sparkles size={12} /> ~{planMinutes} мин
+              <Sparkles size={12} /> ~{planMinutes} {tx("мин", "min")}
             </span>
           </div>
           <div className="space-y-1.5">
@@ -148,7 +152,7 @@ export function GoalsV9Strip() {
                   {p.title}
                 </span>
                 <span className="shrink-0 text-[11px] font-bold tabular-nums text-white/45">
-                  {p.minutes}м
+                  {tx(`${p.minutes}м`, `${p.minutes}m`)}
                 </span>
               </div>
             ))}
