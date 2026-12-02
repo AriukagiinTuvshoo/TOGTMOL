@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { AMBIENTS } from "@/lib/music/catalog";
 import { youtubeURL } from "@/lib/music/youtube";
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/components/i18n/language-provider";
 import { CHANNELS, PRESETS, engine } from "@/lib/v9/audio-engine";
 import { useMusic } from "./music-provider";
 import "./music.css";
@@ -31,6 +32,7 @@ function sourceKind(source: MusicSource) {
 }
 
 export function MusicPlayer() {
+  const { tx } = useI18n();
   const {
     volume,
     muted,
@@ -126,15 +128,21 @@ export function MusicPlayer() {
             <small>
               {playing
                 ? activeLayerCount > 0
-                  ? `Тоглож байна · +${activeLayerCount} давхарга`
-                  : "Тоглож байна"
+                  ? tx(
+                      `Тоглож байна · +${activeLayerCount} давхарга`,
+                      `Playing · +${activeLayerCount} layers`,
+                    )
+                  : tx("Тоглож байна", "Playing")
                 : activeLayerCount > 0
-                  ? `Орчны ${activeLayerCount} суваг идэвхтэй`
+                  ? tx(
+                      `Орчны ${activeLayerCount} суваг идэвхтэй`,
+                      `${activeLayerCount} ambient channels active`,
+                    )
                   : playback === "paused" && session.playback === "playing"
-                    ? "Үргэлжлүүлэхэд Play дарна уу"
+                    ? tx("Үргэлжлүүлэхэд Play дарна уу", "Press Play to resume")
                     : playback === "paused"
-                      ? "Түр зогссон"
-                      : "Хөгжим & орчны дуу"}
+                      ? tx("Түр зогссон", "Paused")
+                      : tx("Хөгжим & орчны дуу", "Music & ambient")}
             </small>
           </span>
         </button>
@@ -142,14 +150,18 @@ export function MusicPlayer() {
         <div className="music-controls">
           <button
             className="icon-button music-step"
-            aria-label="Өмнөх хөгжим"
+            aria-label={tx("Өмнөх хөгжим", "Previous track")}
             onClick={() => next(-1)}
           >
             <Icon name="previous" size={16} />
           </button>
           <button
             className="icon-button music-play"
-            aria-label={playing ? "Хөгжим түр зогсоох" : "Хөгжим тоглуулах"}
+            aria-label={
+              playing
+                ? tx("Хөгжим түр зогсоох", "Pause music")
+                : tx("Хөгжим тоглуулах", "Play music")
+            }
             onClick={toggle}
             disabled={busy}
           >
@@ -157,14 +169,14 @@ export function MusicPlayer() {
           </button>
           <button
             className="icon-button music-step"
-            aria-label="Дараагийн хөгжим"
+            aria-label={tx("Дараагийн хөгжим", "Next track")}
             onClick={() => next(1)}
           >
             <Icon name="next" size={16} />
           </button>
           <button
             className="icon-button music-stop"
-            aria-label="Хөгжим зогсоох"
+            aria-label={tx("Хөгжим зогсоох", "Stop music")}
             onClick={stop}
             disabled={!playing && playback === "stopped"}
           >
@@ -172,7 +184,11 @@ export function MusicPlayer() {
           </button>
           <button
             className="icon-button"
-            aria-label={muted ? "Дууг нээх" : "Дууг хаах"}
+            aria-label={
+              muted
+                ? tx("Дууг нээх", "Unmute music")
+                : tx("Дууг хаах", "Mute music")
+            }
             aria-pressed={muted}
             onClick={() => void savePreference({ muted: !muted })}
           >
@@ -180,7 +196,7 @@ export function MusicPlayer() {
           </button>
           <input
             className="music-volume v9-range"
-            aria-label="Дууны түвшин"
+            aria-label={tx("Дууны түвшин", "Music volume")}
             type="range"
             min="0"
             max="1"
@@ -192,7 +208,11 @@ export function MusicPlayer() {
           />
           <button
             className="icon-button"
-            aria-label={open ? "Хөгжим багасгах" : "Хөгжим нээх"}
+            aria-label={
+              open
+                ? tx("Хөгжим багасгах", "Minimize music")
+                : tx("Хөгжим нээх", "Open music")
+            }
             aria-expanded={open}
             onClick={() => (open ? minimize() : setOpen(true))}
           >
@@ -205,7 +225,7 @@ export function MusicPlayer() {
         <p className="music-error" role="status">
           {error}
           <button className="text-button" onClick={retry}>
-            Дахин ачаалах
+            {tx("Дахин ачаалах", "Retry")}
           </button>
         </p>
       )}

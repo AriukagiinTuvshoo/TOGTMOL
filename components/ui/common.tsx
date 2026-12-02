@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { Icon } from "./icon";
 import { useStudy } from "@/hooks/use-study";
+import { useI18n } from "@/components/i18n/language-provider";
 export function Empty({
   title,
   description,
@@ -124,6 +125,7 @@ export function Modal({
   children: React.ReactNode;
   onClose: () => void;
 }) {
+  const { tx } = useI18n();
   const ref = useRef<HTMLDialogElement>(null),
     closeRef = useRef(onClose);
   useEffect(() => {
@@ -146,7 +148,11 @@ export function Modal({
     <dialog ref={ref} className="modal" aria-label={title}>
       <div className="modal-head">
         <h2>{title}</h2>
-        <button className="icon-button" onClick={onClose} aria-label="Хаах">
+        <button
+          className="icon-button"
+          onClick={onClose}
+          aria-label={tx("Хаах", "Close")}
+        >
           <Icon name="close" />
         </button>
       </div>
